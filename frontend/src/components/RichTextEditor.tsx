@@ -42,7 +42,7 @@ const quillModules = {
         if (wrapper) {
           wrapper.dispatchEvent(
             // @ts-ignore
-            new CustomEvent("open-color-div", { detail: { type: "color", quill: this.quill } })
+            new CustomEvent("open-color-div", { detail: { type: "color", origin: "top", quill: this.quill } })
           );
         }
       },
@@ -52,7 +52,7 @@ const quillModules = {
         if (wrapper) {
           wrapper.dispatchEvent(
             // @ts-ignore
-            new CustomEvent("open-color-div", { detail: { type: "background", quill: this.quill } })
+            new CustomEvent("open-color-div", { detail: { type: "background", origin: "top", quill: this.quill } })
           );
         }
       },
@@ -87,25 +87,97 @@ export default function RichTextEditor({
   const [activeQuill, setActiveQuill] = useState<any>(null);
   const [isColorDivOpen, setIsColorDivOpen] = useState(false);
   const [colorType, setColorType] = useState<"color" | "background">("color");
+  const [colorOrigin, setColorOrigin] = useState<"top" | "bottom">("top");
   const [customColors, setCustomColors] = useState<string[]>([]);
   const [hexInput, setHexInput] = useState("");
 
-  // Load saved custom colors from localStorage
+  // Toolbar position: 'top' or 'bottom'
+  const [toolbarPos, setToolbarPos] = useState<"top" | "bottom">("top");
+
+  // Floating text selection formatting bar
+  const [isTextSelected, setIsTextSelected] = useState(false);
+
+  // Helper to obtain Quill instance
+  const getQuill = () => {
+    if (activeQuill) return activeQuill;
+    const wrapper = wrapperRef.current;
+    const containerEl = wrapper?.querySelector(".ql-container") as any;
+    const q = containerEl?.__quill;
+    if (q) {
+      setActiveQuill(q);
+      return q;
+    }
+    return null;
+  };
+
+  // Load saved custom colors & toolbar position preference
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("ccdm_custom_colors");
-      if (saved) {
-        const parsed = JSON.parse(saved);
+      const savedColors = localStorage.getItem("ccdm_custom_colors");
+      if (savedColors) {
+        const parsed = JSON.parse(savedColors);
         if (Array.isArray(parsed) && parsed.length > 0) {
           setCustomColors(parsed);
-          return;
+        } else {
+          setCustomColors(["#c2185b", "#881337", "#2563eb", "#16a34a", "#dc2626"]);
+        }
+      } else {
+        setCustomColors(["#c2185b", "#881337", "#2563eb", "#16a34a", "#dc2626"]);
+      }
+
+      const savedPos = localStorage.getItem("ccdm_toolbar_pos");
+      if (savedPos === "top" || savedPos === "bottom") {
+        setToolbarPos(savedPos);
+      }
+    } catch (e) {
+      setCustomColors(["#c2185b", "#881337", "#2563eb", "#16a34a", "#dc2626"]);
+    }
+  }, []);
+
+  const toggleToolbarPosition = () => {
+    const nextPos = toolbarPos === "top" ? "bottom" : "top";
+    setToolbarPos(nextPos);
+    try {
+      localStorage.setItem("ccdm_toolbar_pos", nextPos);
+    } catch (e) {}
+  };
+
+  // Listen for selection changes in the document to detect text selection in this editor
+  useEffect(() => {
+    const handleSelectionChange = () => {
+      const wrapper = wrapperRef.current;
+      if (!wrapper) return;
+
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0 || sel.isCollapsed) {
+        if (!isColorDivOpen) {
+          setIsTextSelected(false);
+        }
+        return;
+      }
+
+      const editorEl = wrapper.querySelector(".ql-editor");
+      if (editorEl && editorEl.contains(sel.anchorNode)) {
+        const q = getQuill();
+        if (q) {
+          const qSel = q.getSelection();
+          if (qSel && qSel.length > 0) {
+            savedSelectionRef.current = qSel;
+          }
+        }
+        setIsTextSelected(true);
+      } else {
+        if (!isColorDivOpen) {
+          setIsTextSelected(false);
         }
       }
-    } catch (e) {}
+    };
 
-    // Default suggestions if none stored yet
-    setCustomColors(["#c2185b", "#881337", "#2563eb", "#16a34a", "#dc2626"]);
-  }, []);
+    document.addEventListener("selectionchange", handleSelectionChange);
+    return () => {
+      document.removeEventListener("selectionchange", handleSelectionChange);
+    };
+  }, [isColorDivOpen]);
 
   // Save a custom color to state & localStorage
   const addCustomColor = (color: string) => {
@@ -128,9 +200,10 @@ export default function RichTextEditor({
     if (!wrapper) return;
 
     const handleOpenColorDiv = (e: any) => {
-      const { type, quill } = e.detail;
+      const { type, origin, quill } = e.detail;
       setActiveQuill(quill);
       setColorType(type);
+      setColorOrigin(origin || (toolbarPos === "bottom" ? "bottom" : "top"));
       if (quill) {
         const sel = quill.getSelection();
         if (sel) {
@@ -160,19 +233,59 @@ export default function RichTextEditor({
     return () => {
       wrapper.removeEventListener("open-color-div", handleOpenColorDiv);
     };
-  }, []);
+  }, [toolbarPos]);
+
+  // Format toggles for floating selection bar
+  const toggleFormat = (formatName: string, value: any = true) => {
+    const q = getQuill();
+    if (!q) return;
+    q.focus();
+    if (savedSelectionRef.current) {
+      q.setSelection(
+        savedSelectionRef.current.index,
+        savedSelectionRef.current.length
+      );
+    }
+    const formats = q.getFormat();
+    const isCurrentlyFormatted = !!formats[formatName];
+    q.format(formatName, isCurrentlyFormatted ? false : value);
+  };
+
+  const handleRemoveFormat = () => {
+    const q = getQuill();
+    if (!q) return;
+    q.focus();
+    if (savedSelectionRef.current) {
+      q.removeFormat(
+        savedSelectionRef.current.index,
+        savedSelectionRef.current.length
+      );
+    }
+  };
+
+  const openColorDivFromSelection = (type: "color" | "background") => {
+    const q = getQuill();
+    if (q) {
+      const sel = q.getSelection();
+      if (sel) savedSelectionRef.current = sel;
+    }
+    setColorType(type);
+    setColorOrigin("bottom");
+    setIsColorDivOpen(true);
+  };
 
   // Apply chosen color to the editor
   const applyColor = (colorValue: string | false) => {
-    if (activeQuill) {
-      activeQuill.focus();
+    const q = getQuill();
+    if (q) {
+      q.focus();
       if (savedSelectionRef.current) {
-        activeQuill.setSelection(
+        q.setSelection(
           savedSelectionRef.current.index,
           savedSelectionRef.current.length
         );
       }
-      activeQuill.format(colorType, colorValue);
+      q.format(colorType, colorValue);
 
       if (typeof colorValue === "string") {
         let formattedColor = colorValue.trim();
@@ -188,9 +301,15 @@ export default function RichTextEditor({
   return (
     <div
       ref={wrapperRef}
-      className={`rich-text-wrapper ${editorClass} relative bg-white text-slate-900 border border-slate-300 rounded-lg ${className}`}
+      className={`rich-text-wrapper ${editorClass} ${
+        toolbarPos === "bottom" ? "rte-bottom-toolbar" : ""
+      } relative bg-white text-slate-900 border border-slate-300 rounded-lg ${className}`}
     >
       <style jsx global>{`
+        .${editorClass} {
+          display: flex;
+          flex-direction: column;
+        }
         .${editorClass} .ql-toolbar.ql-snow {
           border: none;
           border-bottom: 1px solid #e2e8f0;
@@ -198,6 +317,7 @@ export default function RichTextEditor({
           padding: 4px 8px;
           border-top-left-radius: 0.5rem;
           border-top-right-radius: 0.5rem;
+          order: 1;
         }
         .${editorClass} .ql-container.ql-snow {
           border: none;
@@ -205,18 +325,59 @@ export default function RichTextEditor({
           font-size: 0.95rem;
           border-bottom-left-radius: 0.5rem;
           border-bottom-right-radius: 0.5rem;
+          order: 2;
         }
         .${editorClass} .ql-editor {
           min-height: ${minHeight};
           max-height: ${maxHeight};
           overflow-y: auto;
           line-height: 1.6;
+          padding-top: 14px;
         }
         .${editorClass} .ql-editor.ql-blank::before {
           font-style: normal;
           color: #94a3b8;
+          top: 14px;
+        }
+
+        /* Bottom Toolbar Layout Mode */
+        .${editorClass}.rte-bottom-toolbar .ql-toolbar.ql-snow {
+          order: 3;
+          border-bottom: none;
+          border-top: 1px solid #e2e8f0;
+          border-top-left-radius: 0;
+          border-top-right-radius: 0;
+          border-bottom-left-radius: 0.5rem;
+          border-bottom-right-radius: 0.5rem;
+        }
+        .${editorClass}.rte-bottom-toolbar .ql-container.ql-snow {
+          order: 1;
+          border-top-left-radius: 0.5rem;
+          border-top-right-radius: 0.5rem;
+          border-bottom-left-radius: 0;
+          border-bottom-right-radius: 0;
         }
       `}</style>
+
+      {/* Toolbar Position Toggle Button (Dock Top vs Dock Bottom) */}
+      <div
+        className={`absolute z-20 ${
+          toolbarPos === "bottom" ? "bottom-2 right-2" : "top-2 right-2"
+        }`}
+      >
+        <button
+          type="button"
+          onClick={toggleToolbarPosition}
+          className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-slate-800 bg-white/90 hover:bg-white border border-slate-200 shadow-xs px-2 py-0.5 rounded transition-all cursor-pointer"
+          title={
+            toolbarPos === "top"
+              ? "Move toolbar to bottom (prevents mobile copy/paste bar from hiding tools)"
+              : "Move toolbar to top"
+          }
+        >
+          <span>{toolbarPos === "top" ? "⬇️ Bottom" : "⬆️ Top"}</span>
+        </button>
+      </div>
 
       <ReactQuill
         theme="snow"
@@ -225,6 +386,105 @@ export default function RichTextEditor({
         modules={quillModules}
         placeholder={placeholder}
       />
+
+      {/* Floating Selection Formatting Bar:
+          When text is selected on mobile (or desktop), Android/iOS Cut/Copy/Translate
+          bar covers the top toolbar. This floating bar appears right at the bottom of the editor
+          so the user can ALWAYS tap Bold, Italic, Underline, Text Color, etc. with zero obstruction! */}
+      {isTextSelected && !isColorDivOpen && (
+        <div
+          className="sticky bottom-2 mx-auto z-30 max-w-fit bg-slate-900/95 backdrop-blur-md text-white shadow-2xl rounded-xl px-2.5 py-1.5 flex items-center gap-1.5 border border-slate-700 animate-in fade-in slide-in-from-bottom-2 duration-150 select-none"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            type="button"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              toggleFormat("bold");
+            }}
+            className="w-7 h-7 flex items-center justify-center font-bold text-sm rounded hover:bg-white/20 active:bg-white/30 transition-colors cursor-pointer"
+            title="Bold"
+          >
+            B
+          </button>
+          <button
+            type="button"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              toggleFormat("italic");
+            }}
+            className="w-7 h-7 flex items-center justify-center italic font-serif text-sm rounded hover:bg-white/20 active:bg-white/30 transition-colors cursor-pointer"
+            title="Italic"
+          >
+            I
+          </button>
+          <button
+            type="button"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              toggleFormat("underline");
+            }}
+            className="w-7 h-7 flex items-center justify-center underline text-sm font-semibold rounded hover:bg-white/20 active:bg-white/30 transition-colors cursor-pointer"
+            title="Underline"
+          >
+            U
+          </button>
+          <button
+            type="button"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              toggleFormat("strike");
+            }}
+            className="w-7 h-7 flex items-center justify-center line-through text-xs font-semibold rounded hover:bg-white/20 active:bg-white/30 transition-colors cursor-pointer"
+            title="Strikethrough"
+          >
+            S
+          </button>
+
+          <div className="w-px h-5 bg-slate-700 mx-0.5" />
+
+          {/* Color & Highlight from Selection Bar */}
+          <button
+            type="button"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              openColorDivFromSelection("color");
+            }}
+            className="w-7 h-7 flex items-center justify-center text-sm font-bold rounded hover:bg-white/20 active:bg-white/30 transition-colors cursor-pointer"
+            title="Text Color"
+          >
+            <span style={{ color: "#ef4444", textDecoration: "underline" }}>A</span>
+          </button>
+          <button
+            type="button"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              openColorDivFromSelection("background");
+            }}
+            className="w-7 h-7 flex items-center justify-center rounded hover:bg-white/20 active:bg-white/30 transition-colors cursor-pointer"
+            title="Background Color"
+          >
+            <span style={{ backgroundColor: "#facc15", color: "#000", fontWeight: "bold", padding: "0 2px", borderRadius: "2px", fontSize: "10px" }}>
+              Bg
+            </span>
+          </button>
+
+          <div className="w-px h-5 bg-slate-700 mx-0.5" />
+
+          {/* Clean formatting */}
+          <button
+            type="button"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              handleRemoveFormat();
+            }}
+            className="w-7 h-7 flex items-center justify-center text-xs font-mono text-slate-300 hover:text-white rounded hover:bg-white/20 transition-colors cursor-pointer"
+            title="Clear Formatting"
+          >
+            Tx
+          </button>
+        </div>
+      )}
 
       {/* Backdrop for closing Color Div */}
       {isColorDivOpen && (
@@ -238,7 +498,9 @@ export default function RichTextEditor({
       {isColorDivOpen && (
         <div
           ref={colorDivRef}
-          className="absolute top-10 left-2 sm:left-4 z-50 w-72 sm:w-80 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3.5 sm:p-4 text-slate-800 animate-in fade-in zoom-in-95 duration-100 select-none"
+          className={`absolute ${
+            colorOrigin === "bottom" ? "bottom-12" : "top-10"
+          } left-2 sm:left-4 z-50 w-72 sm:w-80 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3.5 sm:p-4 text-slate-800 animate-in fade-in zoom-in-95 duration-100 select-none`}
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
