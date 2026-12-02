@@ -42,7 +42,7 @@ const quillModules = {
         if (wrapper) {
           wrapper.dispatchEvent(
             // @ts-ignore
-            new CustomEvent("open-color-div", { detail: { type: "color", origin: "top", quill: this.quill } })
+            new CustomEvent("open-color-div", { detail: { type: "color", quill: this.quill } })
           );
         }
       },
@@ -52,7 +52,7 @@ const quillModules = {
         if (wrapper) {
           wrapper.dispatchEvent(
             // @ts-ignore
-            new CustomEvent("open-color-div", { detail: { type: "background", origin: "top", quill: this.quill } })
+            new CustomEvent("open-color-div", { detail: { type: "background", quill: this.quill } })
           );
         }
       },
@@ -82,6 +82,7 @@ export default function RichTextEditor({
 
   const wrapperRef = useRef<HTMLDivElement>(null);
   const colorDivRef = useRef<HTMLDivElement>(null);
+  const controlBarRef = useRef<HTMLDivElement>(null);
   const savedSelectionRef = useRef<{ index: number; length: number } | null>(null);
 
   const [activeQuill, setActiveQuill] = useState<any>(null);
@@ -140,7 +141,28 @@ export default function RichTextEditor({
     try {
       localStorage.setItem("ccdm_toolbar_pos", nextPos);
     } catch (e) {}
+    setTimeout(() => {
+      controlBarRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }, 60);
   };
+
+  const scrollEditorTo = (pos: "top" | "bottom") => {
+    const editorEl = wrapperRef.current?.querySelector(".ql-editor") as HTMLElement | null;
+    if (editorEl) {
+      editorEl.scrollTo({
+        top: pos === "top" ? 0 : editorEl.scrollHeight,
+        behavior: "smooth",
+      });
+    }
+    const q = getQuill();
+    if (q) {
+      q.focus();
+      const len = q.getLength();
+      q.setSelection(pos === "top" ? 0 : Math.max(0, len - 1), 0);
+    }
+  };
+
+  const isTallEditor = parseInt(maxHeight, 10) >= 200;
 
   // Listen for selection changes in the document to detect text selection in this editor
   useEffect(() => {
@@ -310,13 +332,17 @@ export default function RichTextEditor({
           display: flex;
           flex-direction: column;
         }
+        .${editorClass} .quill {
+          display: flex;
+          flex-direction: column;
+          order: 2;
+        }
         .${editorClass} .ql-toolbar.ql-snow {
           border: none;
           border-bottom: 1px solid #e2e8f0;
           background: #f8fafc;
-          padding: 4px 8px;
-          border-top-left-radius: 0.5rem;
-          border-top-right-radius: 0.5rem;
+          padding: 6px 8px;
+          border-radius: 0;
           order: 1;
         }
         .${editorClass} .ql-container.ql-snow {
@@ -341,14 +367,14 @@ export default function RichTextEditor({
         }
 
         /* Bottom Toolbar Layout Mode */
+        .${editorClass}.rte-bottom-toolbar .quill {
+          order: 1;
+        }
         .${editorClass}.rte-bottom-toolbar .ql-toolbar.ql-snow {
-          order: 3;
+          order: 2;
           border-bottom: none;
           border-top: 1px solid #e2e8f0;
-          border-top-left-radius: 0;
-          border-top-right-radius: 0;
-          border-bottom-left-radius: 0.5rem;
-          border-bottom-right-radius: 0.5rem;
+          border-radius: 0;
         }
         .${editorClass}.rte-bottom-toolbar .ql-container.ql-snow {
           order: 1;
@@ -359,24 +385,48 @@ export default function RichTextEditor({
         }
       `}</style>
 
-      {/* Toolbar Position Toggle Button (Dock Top vs Dock Bottom) */}
+      {/* Dedicated Non-Overlapping Control Bar (Toolbar Top/Bottom + Text Scroll) */}
       <div
-        className={`absolute z-20 ${
-          toolbarPos === "bottom" ? "bottom-2 right-2" : "top-2 right-2"
+        ref={controlBarRef}
+        className={`flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 bg-slate-100/90 text-[11px] ${
+          toolbarPos === "bottom"
+            ? "order-3 border-t border-slate-200 rounded-b-lg"
+            : "order-1 border-b border-slate-200 rounded-t-lg"
         }`}
       >
         <button
           type="button"
           onClick={toggleToolbarPosition}
-          className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-slate-800 bg-white/90 hover:bg-white border border-slate-200 shadow-xs px-2 py-0.5 rounded transition-all cursor-pointer"
+          className="flex items-center gap-1 font-semibold text-slate-600 hover:text-slate-900 bg-white border border-slate-200 shadow-xs px-2 py-0.5 rounded transition-all cursor-pointer"
           title={
             toolbarPos === "top"
-              ? "Move toolbar to bottom (prevents mobile copy/paste bar from hiding tools)"
-              : "Move toolbar to top"
+              ? "Move formatting toolbar to bottom of box"
+              : "Move formatting toolbar back to top of box"
           }
         >
-          <span>{toolbarPos === "top" ? "⬇️ Bottom" : "⬆️ Top"}</span>
+          <span>{toolbarPos === "top" ? "Toolbar: ⬇️ Bottom" : "Toolbar: ⬆️ Top"}</span>
         </button>
+
+        {isTallEditor && (
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => scrollEditorTo("top")}
+              className="font-medium text-slate-600 hover:text-slate-900 bg-white border border-slate-200 shadow-xs px-2 py-0.5 rounded transition-all cursor-pointer"
+              title="Scroll to start of text"
+            >
+              ↑ Start
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollEditorTo("bottom")}
+              className="font-medium text-slate-600 hover:text-slate-900 bg-white border border-slate-200 shadow-xs px-2 py-0.5 rounded transition-all cursor-pointer"
+              title="Scroll to end of text"
+            >
+              ↓ End
+            </button>
+          </div>
+        )}
       </div>
 
       <ReactQuill
@@ -393,7 +443,7 @@ export default function RichTextEditor({
           so the user can ALWAYS tap Bold, Italic, Underline, Text Color, etc. with zero obstruction! */}
       {isTextSelected && !isColorDivOpen && (
         <div
-          className="sticky bottom-2 mx-auto z-30 max-w-fit bg-slate-900/95 backdrop-blur-md text-white shadow-2xl rounded-xl px-2.5 py-1.5 flex items-center gap-1.5 border border-slate-700 animate-in fade-in slide-in-from-bottom-2 duration-150 select-none"
+          className="order-4 sticky bottom-2 mx-auto z-30 max-w-fit bg-slate-900/95 backdrop-blur-md text-white shadow-2xl rounded-xl px-2.5 py-1.5 flex items-center gap-1.5 border border-slate-700 animate-in fade-in slide-in-from-bottom-2 duration-150 select-none"
           onClick={(e) => e.stopPropagation()}
         >
           <button
@@ -499,7 +549,7 @@ export default function RichTextEditor({
         <div
           ref={colorDivRef}
           className={`absolute ${
-            colorOrigin === "bottom" ? "bottom-12" : "top-10"
+            colorOrigin === "bottom" ? "bottom-16" : "top-16"
           } left-2 sm:left-4 z-50 w-72 sm:w-80 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3.5 sm:p-4 text-slate-800 animate-in fade-in zoom-in-95 duration-100 select-none`}
           onClick={(e) => e.stopPropagation()}
         >
