@@ -6,6 +6,7 @@ import Link from "next/link";
 import { API_BASE_URL } from "@/config/api";
 import { useAdmin } from "@/context/AdminContext";
 import RichTextEditor from "@/components/RichTextEditor";
+import ShareButton from "@/components/ShareButton";
 
 type QA = {
   id: number;
@@ -236,30 +237,34 @@ export default function CasteDenialQAAnswer() {
     <div className="min-h-screen bg-pink-50 font-sans">
 
       <main className="max-w-4xl mx-auto py-12 px-4">
-        <div className="mb-6 flex items-center justify-between">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <Link href="/caste-denial-qa" className="text-[#c2185b] hover:text-[#ad1457] font-medium flex items-center gap-1">
             <span>←</span> Back to Questions
           </Link>
 
-          {/* Admin Edit/Delete Bar */}
-          {isAdmin && qa && (
-            <div className="flex items-center gap-2">
-              <button
-                onClick={handleOpenEdit}
-                className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold py-1.5 px-3 rounded-lg shadow-sm flex items-center gap-1 cursor-pointer"
-              >
-                <span>✏️</span>
-                <span>Edit Question & Answer</span>
-              </button>
-              <button
-                onClick={handleDeleteQA}
-                className="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold py-1.5 px-3 rounded-lg shadow-sm flex items-center gap-1 cursor-pointer"
-              >
-                <span>🗑️</span>
-                <span>Delete</span>
-              </button>
-            </div>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {qa && <ShareButton title={qa.question} />}
+
+            {/* Admin Edit/Delete Bar */}
+            {isAdmin && qa && (
+              <>
+                <button
+                  onClick={handleOpenEdit}
+                  className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold py-1.5 px-3 rounded-lg shadow-sm flex items-center gap-1 cursor-pointer"
+                >
+                  <span>✏️</span>
+                  <span>Edit Question & Answer</span>
+                </button>
+                <button
+                  onClick={handleDeleteQA}
+                  className="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold py-1.5 px-3 rounded-lg shadow-sm flex items-center gap-1 cursor-pointer"
+                >
+                  <span>🗑️</span>
+                  <span>Delete</span>
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
         <div className="bg-white p-8 rounded-lg shadow-md border-t-4 border-[#c2185b]">
@@ -283,6 +288,14 @@ export default function CasteDenialQAAnswer() {
                 className="text-slate-700 leading-relaxed text-sm md:text-lg break-words [&>p:not(:last-child)]:mb-3"
                 dangerouslySetInnerHTML={{ __html: qa.answer.replace(/&nbsp;|\u00A0/g, ' ') }}
               />
+
+              {/* Share bar at end of answer */}
+              <div className="mt-8 pt-5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                <span className="text-sm font-medium text-slate-500">
+                  Share this question & answer with others:
+                </span>
+                <ShareButton title={qa.question} />
+              </div>
 
               {nextQa && (
                 <div className="mt-10 border-t border-pink-100 pt-6">

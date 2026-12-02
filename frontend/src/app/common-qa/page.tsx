@@ -5,6 +5,7 @@ import Link from "next/link";
 import { API_BASE_URL } from "@/config/api";
 import { useAdmin } from "@/context/AdminContext";
 import RichTextEditor from "@/components/RichTextEditor";
+import ShareButton from "@/components/ShareButton";
 
 type CommonQA = {
   id: number;
@@ -195,27 +196,34 @@ export default function CommonQAList() {
                   <span dangerouslySetInnerHTML={{ __html: qa.question.replace(/&nbsp;|\u00A0/g, ' ') }} />
                 </Link>
 
-                {/* Admin Inline Action Buttons */}
-                {isAdmin && (
-                  <div className="flex items-center gap-1.5 flex-shrink-0 pt-0.5">
-                    <button
-                      onClick={() => openEditModal(qa)}
-                      className="px-2.5 py-1 text-xs font-semibold rounded bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition-colors flex items-center gap-1 cursor-pointer"
-                      title="Edit this question and answer"
-                    >
-                      <span>✏️</span>
-                      <span className="hidden sm:inline">Edit</span>
-                    </button>
-                    <button
-                      onClick={() => handleDelete(qa.id, qa.question)}
-                      className="px-2.5 py-1 text-xs font-semibold rounded bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 transition-colors flex items-center gap-1 cursor-pointer"
-                      title="Delete this question"
-                    >
-                      <span>🗑️</span>
-                      <span className="hidden sm:inline">Delete</span>
-                    </button>
-                  </div>
-                )}
+                {/* Share + Admin Inline Action Buttons */}
+                <div className="flex items-center gap-1.5 flex-shrink-0 pt-0.5">
+                  <ShareButton
+                    title={qa.question}
+                    url={`/common-qa/${qa.id}`}
+                    compact
+                  />
+                  {isAdmin && (
+                    <>
+                      <button
+                        onClick={() => openEditModal(qa)}
+                        className="px-2.5 py-1 text-xs font-semibold rounded bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition-colors flex items-center gap-1 cursor-pointer"
+                        title="Edit this question and answer"
+                      >
+                        <span>✏️</span>
+                        <span className="hidden sm:inline">Edit</span>
+                      </button>
+                      <button
+                        onClick={() => handleDelete(qa.id, qa.question)}
+                        className="px-2.5 py-1 text-xs font-semibold rounded bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 transition-colors flex items-center gap-1 cursor-pointer"
+                        title="Delete this question"
+                      >
+                        <span>🗑️</span>
+                        <span className="hidden sm:inline">Delete</span>
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
             ))}
           </div>
