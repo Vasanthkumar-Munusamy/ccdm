@@ -130,7 +130,31 @@ export default function CommonQAManager() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Answer</label>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                  <label className="block text-sm font-medium text-slate-700">Answer</label>
+                  <div className="flex items-center gap-2">
+                    {editingId && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingId(null);
+                          setQuestion("");
+                          setAnswer("");
+                        }}
+                        className="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs sm:text-sm font-semibold py-1.5 px-3 rounded-lg transition-colors cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    )}
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="bg-[#c2185b] hover:bg-[#ad1457] text-white text-xs sm:text-sm font-bold py-1.5 px-3.5 rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
+                    >
+                      {editingId ? "Update Question" : "Save"}
+                    </button>
+                  </div>
+                </div>
                 <RichTextEditor
                   value={answer}
                   onChange={setAnswer}
@@ -138,28 +162,6 @@ export default function CommonQAManager() {
                   minHeight="300px"
                   maxHeight="500px"
                 />
-              </div>
-              <div className="flex gap-2">
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="flex-1 bg-[#c2185b] hover:bg-[#ad1457] text-white font-bold py-2 px-4 rounded transition-colors disabled:opacity-50"
-                >
-                  {editingId ? "Update" : "Save"}
-                </button>
-                {editingId && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingId(null);
-                      setQuestion("");
-                      setAnswer("");
-                    }}
-                    className="bg-slate-300 hover:bg-slate-400 text-slate-800 font-bold py-2 px-4 rounded transition-colors"
-                  >
-                    Cancel
-                  </button>
-                )}
               </div>
             </form>
           </div>

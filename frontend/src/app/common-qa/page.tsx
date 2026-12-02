@@ -259,9 +259,27 @@ export default function CommonQAList() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Answer *
-                </label>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                    Answer *
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setIsModalOpen(false)}
+                      className="py-1.5 px-3 text-xs sm:text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="py-1.5 px-3.5 text-xs sm:text-sm font-bold text-white bg-[#c2185b] hover:bg-[#ad1457] rounded-lg transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
+                    >
+                      {submitting ? "Saving..." : editingId ? "Update Question" : "Save Question"}
+                    </button>
+                  </div>
+                </div>
                 <RichTextEditor
                   value={answerInput}
                   onChange={setAnswerInput}
@@ -269,23 +287,6 @@ export default function CommonQAList() {
                   minHeight="300px"
                   maxHeight="500px"
                 />
-              </div>
-
-              <div className="flex justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="py-2.5 px-5 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="py-2.5 px-6 text-sm font-bold text-white bg-[#c2185b] hover:bg-[#ad1457] rounded-lg transition-colors shadow-md disabled:opacity-50 cursor-pointer"
-                >
-                  {submitting ? "Saving..." : editingId ? "Update Question" : "Save Question"}
-                </button>
               </div>
             </form>
           </div>
