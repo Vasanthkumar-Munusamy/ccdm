@@ -6,6 +6,7 @@ import (
 	"backend/models"
 	"backend/utils"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -15,6 +16,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 func main() {
@@ -230,7 +232,12 @@ func main() {
 	r.GET("/api/qa/:id", func(c *gin.Context) {
 		var qa models.CasteDenialQA
 		if err := db.DB.First(&qa, c.Param("id")).Error; err != nil {
-			c.JSON(http.StatusNotFound, gin.H{"error": "QA not found"})
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				c.JSON(http.StatusNotFound, gin.H{"error": "QA not found"})
+			} else {
+				log.Printf("DB error fetching QA %s: %v", c.Param("id"), err)
+				c.JSON(http.StatusServiceUnavailable, gin.H{"error": "Database temporarily unavailable"})
+			}
 			return
 		}
 		c.JSON(http.StatusOK, qa)
@@ -365,7 +372,12 @@ func main() {
 	r.GET("/api/common-qa/:id", func(c *gin.Context) {
 		var qa models.CommonQuestion
 		if err := db.DB.First(&qa, c.Param("id")).Error; err != nil {
-			c.JSON(http.StatusNotFound, gin.H{"error": "Common QA not found"})
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				c.JSON(http.StatusNotFound, gin.H{"error": "Common QA not found"})
+			} else {
+				log.Printf("DB error fetching Common QA %s: %v", c.Param("id"), err)
+				c.JSON(http.StatusServiceUnavailable, gin.H{"error": "Database temporarily unavailable"})
+			}
 			return
 		}
 		c.JSON(http.StatusOK, qa)
@@ -755,7 +767,12 @@ func main() {
 	r.GET("/api/articles/:id", func(c *gin.Context) {
 		var article models.Article
 		if err := db.DB.First(&article, c.Param("id")).Error; err != nil {
-			c.JSON(http.StatusNotFound, gin.H{"error": "Article not found"})
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				c.JSON(http.StatusNotFound, gin.H{"error": "Article not found"})
+			} else {
+				log.Printf("DB error fetching Article %s: %v", c.Param("id"), err)
+				c.JSON(http.StatusServiceUnavailable, gin.H{"error": "Database temporarily unavailable"})
+			}
 			return
 		}
 		c.JSON(http.StatusOK, article)

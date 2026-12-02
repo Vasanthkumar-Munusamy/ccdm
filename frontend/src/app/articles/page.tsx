@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { Clock } from "lucide-react";
-import { API_BASE_URL } from "@/config/api";
+import { API_BASE_URL, fetchWithRetry } from "@/config/api";
 import { useAdmin } from "@/context/AdminContext";
 import RichTextEditor from "@/components/RichTextEditor";
 
@@ -40,8 +40,8 @@ export default function ArticlesPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const fetchArticles = () => {
-    fetch(`${API_BASE_URL}/api/articles`)
-      .then((res) => res.json())
+    fetchWithRetry(`${API_BASE_URL}/api/articles`)
+      .then((res) => (res.ok ? res.json() : []))
       .then((data) => {
         setArticles(data || []);
         setLoading(false);

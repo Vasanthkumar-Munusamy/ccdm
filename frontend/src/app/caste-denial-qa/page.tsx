@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { API_BASE_URL } from "@/config/api";
+import { API_BASE_URL, fetchWithRetry } from "@/config/api";
 import { useAdmin } from "@/context/AdminContext";
 import RichTextEditor from "@/components/RichTextEditor";
 import ShareButton from "@/components/ShareButton";
@@ -28,7 +28,7 @@ export default function CasteDenialQAList() {
 
   const fetchQAs = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/qa`);
+      const res = await fetchWithRetry(`${API_BASE_URL}/api/qa`);
       if (res.ok) {
         const data = await res.json();
         setQas(data || []);

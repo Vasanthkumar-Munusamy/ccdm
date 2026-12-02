@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import Script from "next/script";
 import { useAuth } from "@/context/AuthContext";
 import { useAdmin } from "@/context/AdminContext";
+import { warmUpBackend } from "@/config/api";
 
 export default function Navbar() {
   const [qaOpen, setQaOpen] = useState(false);
@@ -15,6 +16,11 @@ export default function Navbar() {
   const [hasTranslateBanner, setHasTranslateBanner] = useState(false);
   const { user, logout } = useAuth();
   const { isAdmin, logoutAdmin, openLoginModal } = useAdmin();
+
+  // Wake up Render backend in background on first page load
+  useEffect(() => {
+    warmUpBackend();
+  }, []);
 
   // Fix for Google Translate leaving an empty space at the top when the popup is closed.
   useEffect(() => {

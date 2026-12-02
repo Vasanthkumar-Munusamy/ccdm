@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Clock, User } from "lucide-react";
-import { API_BASE_URL } from "@/config/api";
+import { API_BASE_URL, fetchWithRetry } from "@/config/api";
 import { useAdmin } from "@/context/AdminContext";
 import RichTextEditor from "@/components/RichTextEditor";
 
@@ -41,7 +41,7 @@ export default function ArticleDetailPage() {
 
   const fetchArticle = () => {
     if (!params.id) return;
-    fetch(`${API_BASE_URL}/api/articles/${params.id}`)
+    fetchWithRetry(`${API_BASE_URL}/api/articles/${params.id}`)
       .then((res) => {
         if (!res.ok) throw new Error("Article not found");
         return res.json();

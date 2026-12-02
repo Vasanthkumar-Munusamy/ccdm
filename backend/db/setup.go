@@ -4,6 +4,7 @@ import (
 	"backend/models"
 	"log"
 	"os"
+	"time"
 
 	"gorm.io/driver/postgres"
 	"gorm.io/driver/sqlite"
@@ -19,9 +20,20 @@ func Connect() {
 	dbURL := os.Getenv("DATABASE_URL")
 	if dbURL != "" {
 		log.Println("DATABASE_URL found, connecting to PostgreSQL...")
-		database, err = gorm.Open(postgres.Open(dbURL), &gorm.Config{})
+		database, err = gorm.Open(postgres.New(postgres.Config{
+			DSN:                  dbURL,
+			PreferSimpleProtocol: true, // Required for Supabase PgBouncer Transaction Pooler (port 6543)
+		}), &gorm.Config{
+			PrepareStmt: false,
+		})
 		if err != nil {
 			log.Fatalf("Failed to connect to PostgreSQL database: %v", err)
+		}
+
+		if sqlDB, err := database.DB(); err == nil {
+			sqlDB.SetMaxIdleConns(5)
+			sqlDB.SetMaxOpenConns(15)
+			sqlDB.SetConnMaxLifetime(30 * time.Minute)
 		}
 	} else {
 		log.Println("Connecting to local SQLite database (database.db)...")
@@ -31,30 +43,42 @@ func Connect() {
 		}
 	}
 
-	// Auto Migrate our models
-	err = database.AutoMigrate(
-		&models.User{},
-		&models.MatrimonialProfile{},
-		&models.SurveyResponse{},
-		&models.CasteDenialQA{},
-		&models.QAComment{},
-		&models.CommonQuestion{},
-		&models.CommonQuestionComment{},
-		&models.ContactMessage{},
-		&models.Article{},
-		&models.Picture{},
-	)
-	if err != nil {
-		log.Fatalf("Failed to migrate database: %v", err)
+	// Fast boot for live PostgreSQL: skip slow multi-table AutoMigrate/seed round-trips
+	// once tables already exist and contain initial data (override with RUN_MIGRATIONS=true).
+	needsMigration := dbURL == "" || os.Getenv("RUN_MIGRATIONS") == "true"
+	if !needsMigration {
+		var cqCount int64
+		if err := database.Model(&models.CommonQuestion{}).Limit(1).Count(&cqCount).Error; err != nil || cqCount == 0 {
+			needsMigration = true
+		}
+	}
+
+	if needsMigration {
+		err = database.AutoMigrate(
+			&models.User{},
+			&models.MatrimonialProfile{},
+			&models.SurveyResponse{},
+			&models.CasteDenialQA{},
+			&models.QAComment{},
+			&models.CommonQuestion{},
+			&models.CommonQuestionComment{},
+			&models.ContactMessage{},
+			&models.Article{},
+			&models.Picture{},
+		)
+		if err != nil {
+			log.Fatalf("Failed to migrate database: %v", err)
+		}
+		log.Println("Database connection established and models migrated successfully.")
+
+		if dbURL != "" {
+			seedPostgresFromSQLite(database)
+		}
+	} else {
+		log.Println("Database connection established (fast-boot: schema already initialized).")
 	}
 
 	DB = database
-	log.Println("Database connection established and models migrated successfully.")
-
-	// When connected to PostgreSQL, seed initial data from SQLite if tables are empty
-	if dbURL != "" {
-		seedPostgresFromSQLite(database)
-	}
 }
 
 func seedPostgresFromSQLite(pgDB *gorm.DB) {

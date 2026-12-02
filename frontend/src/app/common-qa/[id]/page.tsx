@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { API_BASE_URL } from "@/config/api";
+import { API_BASE_URL, fetchWithRetry } from "@/config/api";
 import { useAdmin } from "@/context/AdminContext";
 import RichTextEditor from "@/components/RichTextEditor";
 import ShareButton from "@/components/ShareButton";
@@ -28,7 +28,8 @@ export default function CommonQAAnswer() {
   const [qa, setQa] = useState<CommonQA | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const [slowLoad, setSlowLoad] = useState(false);
+  const [errorType, setErrorType] = useState<"none" | "not_found" | "server_waking">("none");
   const [nextQa, setNextQa] = useState<CommonQA | null>(null);
 
   // Admin inline edit states
@@ -46,45 +47,61 @@ export default function CommonQAAnswer() {
   const [editingCommentId, setEditingCommentId] = useState<number | null>(null);
   const [editingCommentContent, setEditingCommentContent] = useState("");
 
+  const fetchQAData = async () => {
+    if (!id) return;
+    setLoading(true);
+    setSlowLoad(false);
+    setErrorType("none");
+
+    const slowTimer = setTimeout(() => setSlowLoad(true), 3000);
+
+    try {
+      // Load the main Q&A first with automatic cold-start retry
+      const qaRes = await fetchWithRetry(`${API_BASE_URL}/api/common-qa/${id}`);
+
+      if (qaRes.ok) {
+        const qaData = await qaRes.json();
+        setQa(qaData);
+        setLoading(false);
+        clearTimeout(slowTimer);
+
+        // Load comments and next question right after so the answer appears as early as possible
+        Promise.all([
+          fetchWithRetry(`${API_BASE_URL}/api/common-qa/${id}/comments`, undefined, 2, 1000).catch(() => null),
+          fetchWithRetry(`${API_BASE_URL}/api/common-qa`, undefined, 2, 1000).catch(() => null),
+        ]).then(async ([commentsRes, allQasRes]) => {
+          if (commentsRes && commentsRes.ok) {
+            const commentsData = await commentsRes.json();
+            setComments(commentsData || []);
+          }
+          if (allQasRes && allQasRes.ok) {
+            const allQas: CommonQA[] = await allQasRes.json();
+            const currentIndex = allQas.findIndex((q) => q.id.toString() === id);
+            if (currentIndex !== -1 && currentIndex < allQas.length - 1) {
+              setNextQa(allQas[currentIndex + 1]);
+            }
+          }
+        });
+      } else if (qaRes.status === 404) {
+        setErrorType("not_found");
+        setLoading(false);
+        clearTimeout(slowTimer);
+      } else {
+        setErrorType("server_waking");
+        setLoading(false);
+        clearTimeout(slowTimer);
+      }
+    } catch (err) {
+      console.error("Failed to fetch Common QA data", err);
+      setErrorType("server_waking");
+      setLoading(false);
+      clearTimeout(slowTimer);
+    }
+  };
+
   useEffect(() => {
     if (!id) return;
     window.scrollTo(0, 0);
-
-    const fetchQAData = async () => {
-      try {
-        const [qaRes, commentsRes, allQasRes] = await Promise.all([
-          fetch(`${API_BASE_URL}/api/common-qa/${id}`),
-          fetch(`${API_BASE_URL}/api/common-qa/${id}/comments`),
-          fetch(`${API_BASE_URL}/api/common-qa`)
-        ]);
-
-        if (qaRes.ok) {
-          const qaData = await qaRes.json();
-          setQa(qaData);
-        } else {
-          setError(true);
-        }
-
-        if (commentsRes.ok) {
-          const commentsData = await commentsRes.json();
-          setComments(commentsData || []);
-        }
-
-        if (allQasRes.ok) {
-          const allQas: CommonQA[] = await allQasRes.json();
-          const currentIndex = allQas.findIndex(q => q.id.toString() === id);
-          if (currentIndex !== -1 && currentIndex < allQas.length - 1) {
-            setNextQa(allQas[currentIndex + 1]);
-          }
-        }
-      } catch (err) {
-        console.error("Failed to fetch Common QA data", err);
-        setError(true);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchQAData();
 
     // Check for saved commenter name in localStorage
@@ -269,8 +286,30 @@ export default function CommonQAAnswer() {
 
         <div className="bg-white p-8 rounded-lg shadow-md border-t-4 border-[#c2185b]">
           {loading ? (
-            <p className="text-center text-slate-600 py-10">Loading answer...</p>
-          ) : error || !qa ? (
+            <div className="flex flex-col items-center justify-center py-12 gap-3 text-center">
+              <div className="w-8 h-8 border-4 border-pink-200 border-t-[#c2185b] rounded-full animate-spin" />
+              <p className="text-slate-700 font-medium">Loading answer...</p>
+              {slowLoad && (
+                <p className="text-xs sm:text-sm text-amber-700 bg-amber-50 border border-amber-200 px-4 py-2 rounded-lg max-w-md">
+                  Waking up the server after inactivity — this first load can take up to 50 seconds. Please stay on this page, it will open automatically!
+                </p>
+              )}
+            </div>
+          ) : errorType === "server_waking" ? (
+            <div className="text-center py-10">
+              <h2 className="text-xl sm:text-2xl font-bold text-amber-700 mb-2">Server is Still Waking Up</h2>
+              <p className="text-slate-600 mb-6 max-w-md mx-auto">
+                The server was asleep due to inactivity and is taking a moment to start. Please tap Retry below.
+              </p>
+              <button
+                type="button"
+                onClick={() => fetchQAData()}
+                className="bg-[#c2185b] text-white px-6 py-2.5 rounded-lg font-semibold hover:bg-[#ad1457] shadow-sm cursor-pointer"
+              >
+                Retry Loading Question
+              </button>
+            </div>
+          ) : errorType === "not_found" || !qa ? (
             <div className="text-center py-10">
               <h2 className="text-2xl font-bold text-red-600 mb-2">Question Not Found</h2>
               <p className="text-slate-600 mb-6">The question you are looking for does not exist or has been removed.</p>
@@ -316,7 +355,7 @@ export default function CommonQAAnswer() {
         </div>
 
         {/* Comments Section */}
-        {!loading && !error && qa && (
+        {!loading && errorType === "none" && qa && (
           <div className="mt-8 bg-white p-8 rounded-lg shadow-md">
             <h2 className="text-xl font-bold text-slate-800 mb-6 border-b border-slate-200 pb-2">Comments</h2>
 
