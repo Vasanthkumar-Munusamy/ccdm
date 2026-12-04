@@ -3,7 +3,16 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { API_BASE_URL, fetchWithRetry, sortQAsAscending } from "@/config/api";
+import {
+  API_BASE_URL,
+  fastFetch,
+  fetchWithRetry,
+  readCache,
+  writeCache,
+  clearCacheKeys,
+  prefetchDetail,
+  sortQAsAscending,
+} from "@/config/api";
 import { useAdmin } from "@/context/AdminContext";
 import RichTextEditor from "@/components/RichTextEditor";
 import ShareButton from "@/components/ShareButton";
@@ -49,26 +58,37 @@ export default function CommonQAAnswer() {
 
   const fetchQAData = async () => {
     if (!id) return;
-    setLoading(true);
+    const cacheKey = `ccdm_cache_common-qa_${id}`;
+    const cachedQa = readCache<CommonQA>(cacheKey);
+    const hasCached = !!(cachedQa && cachedQa.answer);
+
+    if (hasCached) {
+      setQa(cachedQa);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+
     setSlowLoad(false);
     setErrorType("none");
 
-    const slowTimer = setTimeout(() => setSlowLoad(true), 3000);
+    const slowTimer = hasCached ? null : setTimeout(() => setSlowLoad(true), 3000);
 
     try {
-      // Load the main Q&A first with automatic cold-start retry
-      const qaRes = await fetchWithRetry(`${API_BASE_URL}/api/common-qa/${id}`);
+      // Load the main Q&A via Edge CDN (or live uncached in Admin mode)
+      const qaRes = await fastFetch(`common-qa/${id}`, isAdmin);
 
       if (qaRes.ok) {
         const qaData = await qaRes.json();
         setQa(qaData);
+        writeCache(cacheKey, qaData);
         setLoading(false);
-        clearTimeout(slowTimer);
+        if (slowTimer) clearTimeout(slowTimer);
 
-        // Load comments and next question right after so the answer appears as early as possible
+        // Load comments and lightweight summary list for Next Question in parallel
         Promise.all([
           fetchWithRetry(`${API_BASE_URL}/api/common-qa/${id}/comments`, undefined, 2, 1000).catch(() => null),
-          fetchWithRetry(`${API_BASE_URL}/api/common-qa`, undefined, 2, 1000).catch(() => null),
+          fastFetch("common-qa?summary=true", isAdmin).catch(() => null),
         ]).then(async ([commentsRes, allQasRes]) => {
           if (commentsRes && commentsRes.ok) {
             const commentsData = await commentsRes.json();
@@ -79,24 +99,28 @@ export default function CommonQAAnswer() {
             const allQas = sortQAsAscending(rawQas || []);
             const currentIndex = allQas.findIndex((q) => q.id.toString() === id);
             if (currentIndex !== -1 && currentIndex < allQas.length - 1) {
-              setNextQa(allQas[currentIndex + 1]);
+              const next = allQas[currentIndex + 1];
+              setNextQa(next);
+              prefetchDetail("common-qa", next.id);
             }
           }
         });
-      } else if (qaRes.status === 404) {
+      } else if (!hasCached && qaRes.status === 404) {
         setErrorType("not_found");
         setLoading(false);
-        clearTimeout(slowTimer);
-      } else {
+        if (slowTimer) clearTimeout(slowTimer);
+      } else if (!hasCached) {
         setErrorType("server_waking");
         setLoading(false);
-        clearTimeout(slowTimer);
+        if (slowTimer) clearTimeout(slowTimer);
       }
     } catch (err) {
       console.error("Failed to fetch Common QA data", err);
-      setErrorType("server_waking");
-      setLoading(false);
-      clearTimeout(slowTimer);
+      if (!hasCached) {
+        setErrorType("server_waking");
+        setLoading(false);
+      }
+      if (slowTimer) clearTimeout(slowTimer);
     }
   };
 
@@ -223,7 +247,10 @@ export default function CommonQAAnswer() {
         body: JSON.stringify({ question: editQuestion.trim(), answer: editAnswer.trim() }),
       });
       if (res.ok) {
-        setQa({ ...qa!, question: editQuestion.trim(), answer: editAnswer.trim() });
+        const updated = { ...qa!, question: editQuestion.trim(), answer: editAnswer.trim() };
+        setQa(updated);
+        writeCache(`ccdm_cache_common-qa_${id}`, updated);
+        clearCacheKeys("ccdm_cache_common_qa_list", "ccdm_cache_search_qas");
         setIsEditModalOpen(false);
       } else {
         alert("Failed to update question.");
@@ -242,6 +269,7 @@ export default function CommonQAAnswer() {
         method: "DELETE",
       });
       if (res.ok) {
+        clearCacheKeys("ccdm_cache_common_qa_list", `ccdm_cache_common-qa_${id}`, "ccdm_cache_search_qas");
         router.push("/common-qa");
       } else {
         alert("Failed to delete question.");

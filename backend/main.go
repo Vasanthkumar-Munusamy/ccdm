@@ -5,9 +5,11 @@ import (
 	"backend/middleware"
 	"backend/models"
 	"backend/utils"
+	"compress/gzip"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"math"
 	"net/http"
@@ -49,6 +51,46 @@ func compareQuestionOrder(qA string, idA uint, qB string, idB uint) bool {
 	return idA < idB
 }
 
+type gzipResponseWriter struct {
+	gin.ResponseWriter
+	Writer io.Writer
+}
+
+func (g *gzipResponseWriter) Write(data []byte) (int, error) {
+	return g.Writer.Write(data)
+}
+
+func (g *gzipResponseWriter) WriteString(s string) (int, error) {
+	return g.Writer.Write([]byte(s))
+}
+
+func gzipMiddleware() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if !strings.Contains(c.GetHeader("Accept-Encoding"), "gzip") ||
+			strings.HasPrefix(c.Request.URL.Path, "/uploads") {
+			c.Next()
+			return
+		}
+
+		gz, err := gzip.NewWriterLevel(c.Writer, gzip.BestSpeed)
+		if err != nil {
+			c.Next()
+			return
+		}
+		defer gz.Close()
+
+		c.Header("Content-Encoding", "gzip")
+		c.Header("Vary", "Accept-Encoding")
+		c.Writer.Header().Del("Content-Length")
+
+		c.Writer = &gzipResponseWriter{
+			ResponseWriter: c.Writer,
+			Writer:         gz,
+		}
+		c.Next()
+	}
+}
+
 func main() {
 	// Connect to database and auto-migrate models
 	db.Connect()
@@ -78,6 +120,9 @@ func main() {
 
 		c.Next()
 	})
+
+	// Compress API JSON responses with gzip (~75-85% smaller payloads)
+	r.Use(gzipMiddleware())
 
 	// Serve static files from the uploads directory
 	r.Static("/uploads", "./uploads")
@@ -252,7 +297,11 @@ func main() {
 	// Caste Denial QA Endpoints
 	r.GET("/api/qa", func(c *gin.Context) {
 		var qas []models.CasteDenialQA
-		if err := db.DB.Order("id asc").Find(&qas).Error; err != nil {
+		query := db.DB.Order("id asc")
+		if c.Query("summary") == "true" {
+			query = query.Select("id, question, created_at, updated_at")
+		}
+		if err := query.Find(&qas).Error; err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch QAs"})
 			return
 		}
@@ -395,7 +444,11 @@ func main() {
 	// Common Questions Endpoints
 	r.GET("/api/common-qa", func(c *gin.Context) {
 		var qas []models.CommonQuestion
-		if err := db.DB.Order("id asc").Find(&qas).Error; err != nil {
+		query := db.DB.Order("id asc")
+		if c.Query("summary") == "true" {
+			query = query.Select("id, question, created_at, updated_at")
+		}
+		if err := query.Find(&qas).Error; err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch Common QAs"})
 			return
 		}
@@ -793,7 +846,11 @@ func main() {
 	// Article Endpoints
 	r.GET("/api/articles", func(c *gin.Context) {
 		var articles []models.Article
-		if err := db.DB.Order("created_at desc").Find(&articles).Error; err != nil {
+		query := db.DB.Order("created_at desc")
+		if c.Query("summary") == "true" {
+			query = query.Select("id, title, category, author, date, image_url, created_at, updated_at")
+		}
+		if err := query.Find(&articles).Error; err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch articles"})
 			return
 		}

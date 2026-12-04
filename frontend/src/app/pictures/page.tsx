@@ -1,7 +1,13 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { API_BASE_URL } from "@/config/api";
+import {
+  API_BASE_URL,
+  fastFetch,
+  readCache,
+  writeCache,
+  clearCacheKeys,
+} from "@/config/api";
 import { useAdmin } from "@/context/AdminContext";
 import RichTextEditor from "@/components/RichTextEditor";
 
@@ -36,12 +42,15 @@ export default function PicturesPage() {
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const fetchPictures = async () => {
+  const CACHE_KEY = "ccdm_cache_pictures_list";
+
+  const fetchPictures = async (bypassCache = isAdmin) => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/pictures`);
+      const res = await fastFetch("pictures", bypassCache);
       if (res.ok) {
         const data = await res.json();
         setDynamicPictures(data || []);
+        writeCache(CACHE_KEY, data || []);
       }
     } catch (err) {
       console.error("Failed to fetch gallery pictures:", err);
@@ -51,8 +60,13 @@ export default function PicturesPage() {
   };
 
   useEffect(() => {
-    fetchPictures();
-  }, []);
+    const cached = readCache<DynamicPicture[]>(CACHE_KEY);
+    if (cached) {
+      setDynamicPictures(cached);
+      setLoading(false);
+    }
+    fetchPictures(isAdmin);
+  }, [isAdmin]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -102,11 +116,12 @@ export default function PicturesPage() {
       }
 
       // Reset and close
+      clearCacheKeys(CACHE_KEY);
       setTitleInput("");
       setSelectedFile(null);
       setPreviewUrl(null);
       setIsUploadModalOpen(false);
-      fetchPictures();
+      fetchPictures(true);
     } catch (err: any) {
       console.error(err);
       alert(err.message || "An error occurred while uploading the picture.");
@@ -127,6 +142,7 @@ export default function PicturesPage() {
       });
 
       if (res.ok) {
+        clearCacheKeys(CACHE_KEY);
         setDynamicPictures((prev) => prev.filter((p) => p.id !== id));
       } else {
         alert("Failed to delete picture.");

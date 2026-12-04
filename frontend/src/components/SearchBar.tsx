@@ -7,7 +7,7 @@ import {
   SearchResultItem,
   MULTILINGUAL_QUESTIONS
 } from "@/data/multilingualQuestions";
-import { API_BASE_URL } from "@/config/api";
+import { fastFetch, readCache, writeCache } from "@/config/api";
 
 type SupportedLang = "ta" | "en" | "ml" | "kn" | "te" | "hi";
 
@@ -109,14 +109,24 @@ export default function SearchBar() {
     return () => clearInterval(interval);
   }, [checkCurrentLang]);
 
-  // Fetch live questions & answers from database
+  // Fetch live questions & answers from database (cached + deferred so it never slows page load)
   useEffect(() => {
     if (isAdmin) return;
-    const fetchExtraQuestions = async () => {
+    const SEARCH_CACHE_KEY = "ccdm_cache_search_qas";
+
+    const cached = readCache<
+      { id: number; question: string; answer?: string; type: "common" | "caste-denial" }[]
+    >(SEARCH_CACHE_KEY, 10 * 60 * 1000); // 10 min TTL
+    if (cached && cached.length > 0) {
+      setLiveQuestions(cached);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
       try {
         const [commonRes, casteRes] = await Promise.all([
-          fetch(`${API_BASE_URL}/api/common-qa`).catch(() => null),
-          fetch(`${API_BASE_URL}/api/qa`).catch(() => null)
+          fastFetch("common-qa").catch(() => null),
+          fastFetch("qa").catch(() => null),
         ]);
 
         const extras: { id: number; question: string; answer?: string; type: "common" | "caste-denial" }[] = [];
@@ -139,13 +149,16 @@ export default function SearchBar() {
           }
         }
 
-        setLiveQuestions(extras);
-      } catch (e) {
+        if (extras.length > 0) {
+          setLiveQuestions(extras);
+          writeCache(SEARCH_CACHE_KEY, extras);
+        }
+      } catch {
         // Fall back gracefully
       }
-    };
+    }, 1500);
 
-    fetchExtraQuestions();
+    return () => clearTimeout(timer);
   }, [isAdmin]);
 
   // Synchronous search across questions and answers

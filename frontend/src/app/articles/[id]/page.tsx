@@ -4,7 +4,13 @@ import { useEffect, useState, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Clock, User } from "lucide-react";
-import { API_BASE_URL, fetchWithRetry } from "@/config/api";
+import {
+  API_BASE_URL,
+  fastFetch,
+  readCache,
+  writeCache,
+  clearCacheKeys,
+} from "@/config/api";
 import { useAdmin } from "@/context/AdminContext";
 import RichTextEditor from "@/components/RichTextEditor";
 
@@ -39,21 +45,27 @@ export default function ArticleDetailPage() {
   const [submitting, setSubmitting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const fetchArticle = () => {
+  const fetchArticle = async () => {
     if (!params.id) return;
-    fetchWithRetry(`${API_BASE_URL}/api/articles/${params.id}`)
-      .then((res) => {
-        if (!res.ok) throw new Error("Article not found");
-        return res.json();
-      })
-      .then((data) => {
+    const cacheKey = `ccdm_cache_articles_${params.id}`;
+    const cached = readCache<Article>(cacheKey);
+    if (cached && cached.content) {
+      setArticle(cached);
+      setLoading(false);
+    }
+
+    try {
+      const res = await fastFetch(`articles/${params.id}`, isAdmin);
+      if (res.ok) {
+        const data = await res.json();
         setArticle(data);
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.error("Failed to fetch article:", err);
-        setLoading(false);
-      });
+        writeCache(cacheKey, data);
+      }
+    } catch (err) {
+      console.error("Failed to fetch article:", err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -130,6 +142,8 @@ export default function ArticleDetailPage() {
       if (res.ok) {
         const updatedArticle = await res.json();
         setArticle(updatedArticle);
+        writeCache(`ccdm_cache_articles_${article.id}`, updatedArticle);
+        clearCacheKeys("ccdm_cache_articles_list");
         setIsEditModalOpen(false);
       } else {
         alert("Failed to update article.");
@@ -151,6 +165,7 @@ export default function ArticleDetailPage() {
         method: "DELETE",
       });
       if (res.ok) {
+        clearCacheKeys("ccdm_cache_articles_list", `ccdm_cache_articles_${article.id}`);
         router.push("/articles");
       } else {
         alert("Failed to delete article.");

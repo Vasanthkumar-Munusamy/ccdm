@@ -1,0 +1,18 @@
+name: Keep Backend Awake & Warm CDN Cache
+
+on:
+  schedule:
+    # Runs every 10 minutes to prevent Render Free Tier from sleeping (15-min idle limit)
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wake Render backend and warm Vercel Edge CDN cache
+        run: |
+          curl -sS --max-time 65 -o /dev/null -w "Render health: %{http_code} (%{time_total}s)\n" https://ccdm-dea0.onrender.com/api/health || true
+          curl -sS --max-time 30 -o /dev/null -w "CDN common-qa: %{http_code} (%{time_total}s)\n" "https://nimmathi.com/api/fast/common-qa?summary=true" || true
+          curl -sS --max-time 30 -o /dev/null -w "CDN qa: %{http_code} (%{time_total}s)\n" "https://nimmathi.com/api/fast/qa?summary=true" || true
+          curl -sS --max-time 30 -o /dev/null -w "CDN articles: %{http_code} (%{time_total}s)\n" "https://nimmathi.com/api/fast/articles?summary=true" || true

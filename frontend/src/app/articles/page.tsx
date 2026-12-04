@@ -3,7 +3,14 @@
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { Clock } from "lucide-react";
-import { API_BASE_URL, fetchWithRetry } from "@/config/api";
+import {
+  API_BASE_URL,
+  fastFetch,
+  readCache,
+  writeCache,
+  clearCacheKeys,
+  prefetchDetail,
+} from "@/config/api";
 import { useAdmin } from "@/context/AdminContext";
 import RichTextEditor from "@/components/RichTextEditor";
 
@@ -39,22 +46,31 @@ export default function ArticlesPage() {
   const [submitting, setSubmitting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const fetchArticles = () => {
-    fetchWithRetry(`${API_BASE_URL}/api/articles`)
-      .then((res) => (res.ok ? res.json() : []))
-      .then((data) => {
+  const CACHE_KEY = "ccdm_cache_articles_list";
+
+  const fetchArticles = async (bypassCache = isAdmin) => {
+    try {
+      const res = await fastFetch("articles?summary=true", bypassCache);
+      if (res.ok) {
+        const data = await res.json();
         setArticles(data || []);
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.error("Failed to fetch articles:", err);
-        setLoading(false);
-      });
+        writeCache(CACHE_KEY, data || []);
+      }
+    } catch (err) {
+      console.error("Failed to fetch articles:", err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
-    fetchArticles();
-  }, []);
+    const cached = readCache<Article[]>(CACHE_KEY);
+    if (cached && cached.length > 0) {
+      setArticles(cached);
+      setLoading(false);
+    }
+    fetchArticles(isAdmin);
+  }, [isAdmin]);
 
   const openAddModal = () => {
     setModalMode("add");
@@ -169,8 +185,10 @@ export default function ArticlesPage() {
       });
 
       if (res.ok) {
+        if (editingId) clearCacheKeys(CACHE_KEY, `ccdm_cache_articles_${editingId}`);
+        else clearCacheKeys(CACHE_KEY);
         setIsModalOpen(false);
-        fetchArticles();
+        fetchArticles(true);
       } else {
         alert(`Failed to ${modalMode === "edit" ? "update" : "create"} article.`);
       }
@@ -193,6 +211,7 @@ export default function ArticlesPage() {
         method: "DELETE",
       });
       if (res.ok) {
+        clearCacheKeys(CACHE_KEY, `ccdm_cache_articles_${id}`);
         setArticles((prev) => prev.filter((a) => a.id !== id));
       } else {
         alert("Failed to delete article.");
@@ -251,13 +270,19 @@ export default function ArticlesPage() {
         )}
 
         {/* Articles Grid */}
-        {!loading && articles.length === 0 ? (
+        {loading && articles.length === 0 ? (
+          <div className="text-center text-slate-500 py-10">Loading articles...</div>
+        ) : !loading && articles.length === 0 ? (
           <div className="text-center text-slate-500 py-10">No articles available yet.</div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {articles.map((article) => (
               <div key={article.id} className="relative group">
-                <Link href={`/articles/${article.id}`}>
+                <Link
+                  href={`/articles/${article.id}`}
+                  onMouseEnter={() => prefetchDetail("articles", article.id)}
+                  onTouchStart={() => prefetchDetail("articles", article.id)}
+                >
                   <div className="bg-white rounded-xl shadow-sm hover:shadow-md transition-shadow flex flex-col sm:flex-row overflow-hidden border border-slate-100 h-full cursor-pointer relative">
                     {/* Image Section */}
                     <div className="w-full sm:w-2/5 h-48 sm:h-auto overflow-hidden relative bg-slate-100">

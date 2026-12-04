@@ -2,7 +2,15 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { API_BASE_URL, fetchWithRetry, sortQAsAscending } from "@/config/api";
+import {
+  API_BASE_URL,
+  fastFetch,
+  readCache,
+  writeCache,
+  clearCacheKeys,
+  prefetchDetail,
+  sortQAsAscending,
+} from "@/config/api";
 import { useAdmin } from "@/context/AdminContext";
 import RichTextEditor from "@/components/RichTextEditor";
 import ShareButton from "@/components/ShareButton";
@@ -26,12 +34,16 @@ export default function CasteDenialQAList() {
   const [submitting, setSubmitting] = useState(false);
   const [fetchingDetails, setFetchingDetails] = useState(false);
 
-  const fetchQAs = async () => {
+  const CACHE_KEY = "ccdm_cache_qa_list";
+
+  const fetchQAs = async (bypassCache = isAdmin) => {
     try {
-      const res = await fetchWithRetry(`${API_BASE_URL}/api/qa`);
+      const res = await fastFetch("qa?summary=true", bypassCache);
       if (res.ok) {
         const data = await res.json();
-        setQas(sortQAsAscending(data || []));
+        const sorted = sortQAsAscending<QA>(data || []);
+        setQas(sorted);
+        writeCache(CACHE_KEY, sorted);
       }
     } catch (err) {
       console.error("Failed to fetch QAs", err);
@@ -41,8 +53,13 @@ export default function CasteDenialQAList() {
   };
 
   useEffect(() => {
-    fetchQAs();
-  }, []);
+    const cached = readCache<QA[]>(CACHE_KEY);
+    if (cached && cached.length > 0) {
+      setQas(sortQAsAscending(cached));
+      setLoading(false);
+    }
+    fetchQAs(isAdmin);
+  }, [isAdmin]);
 
   const openAddModal = () => {
     setEditingId(null);
@@ -95,11 +112,13 @@ export default function CasteDenialQAList() {
       });
 
       if (res.ok) {
+        if (editingId) clearCacheKeys(CACHE_KEY, `ccdm_cache_qa_${editingId}`, "ccdm_cache_search_qas");
+        else clearCacheKeys(CACHE_KEY, "ccdm_cache_search_qas");
         setIsModalOpen(false);
         setEditingId(null);
         setQuestionInput("");
         setAnswerInput("");
-        fetchQAs();
+        fetchQAs(true);
       } else {
         alert("Failed to save Caste Denial Question. Please check server status.");
       }
@@ -121,6 +140,7 @@ export default function CasteDenialQAList() {
         method: "DELETE",
       });
       if (res.ok) {
+        clearCacheKeys(CACHE_KEY, `ccdm_cache_qa_${id}`, "ccdm_cache_search_qas");
         setQas((prev) => prev.filter((item) => item.id !== id));
       } else {
         alert("Failed to delete question.");
@@ -191,6 +211,8 @@ export default function CasteDenialQAList() {
               >
                 <Link
                   href={`/caste-denial-qa/${qa.id}`}
+                  onMouseEnter={() => prefetchDetail("qa", qa.id)}
+                  onTouchStart={() => prefetchDetail("qa", qa.id)}
                   className="flex-1 text-[#c2185b] hover:text-[#ad1457] hover:underline font-medium text-sm md:text-lg transition-colors leading-snug break-words [&>p]:inline [&>p]:m-0"
                 >
                   <span dangerouslySetInnerHTML={{ __html: qa.question.replace(/&nbsp;|\u00A0/g, ' ') }} />

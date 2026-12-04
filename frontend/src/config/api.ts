@@ -35,7 +35,6 @@ export async function fetchWithRetry(
         return res;
       }
 
-      // Transient edge/proxy 404 can occasionally occur while backend is booting; confirm once
       if (res.status === 404) {
         if (!retried404 && attempt < maxRetries) {
           retried404 = true;
@@ -45,7 +44,6 @@ export async function fetchWithRetry(
         return res;
       }
 
-      // Retry on 5xx / 429 during server startup
       if ((res.status >= 500 || res.status === 429) && attempt < maxRetries) {
         const waitMs = Math.min(baseDelayMs * Math.pow(1.4, attempt), 8000);
         await new Promise((r) => setTimeout(r, waitMs));
@@ -63,6 +61,88 @@ export async function fetchWithRetry(
   }
 
   return fetch(url, options);
+}
+
+/**
+ * Fetches public read endpoints via Vercel Edge CDN (`/api/fast/...`) for instant loads,
+ * automatically falling back to Render with retries if needed.
+ * In Admin mode (`bypassCache = true`), skips CDN cache and fetches fresh data directly.
+ */
+export async function fastFetch(
+  apiPath: string,
+  bypassCache = false
+): Promise<Response> {
+  const cleanPath = apiPath.replace(/^\/+/, "");
+
+  if (!bypassCache && typeof window !== "undefined") {
+    try {
+      const fastRes = await fetch(`/api/fast/${cleanPath}`, {
+        signal: AbortSignal.timeout(12000),
+      });
+      if (fastRes.ok || fastRes.status === 404) {
+        if (fastRes.ok) return fastRes;
+        // Double-check 404 directly once in case edge cache saw an old 404
+      }
+    } catch {
+      // Fall through to direct backend fetchWithRetry
+    }
+  }
+
+  return fetchWithRetry(`${API_BASE_URL}/api/${cleanPath}`, {
+    cache: bypassCache ? "no-store" : "default",
+  });
+}
+
+/**
+ * Browser stale-while-revalidate localStorage cache helpers.
+ */
+export function readCache<T>(key: string, maxAgeMs = 86400000): T | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { ts: number; data: T };
+    if (!parsed || typeof parsed.ts !== "number") return null;
+    if (Date.now() - parsed.ts > maxAgeMs) return null;
+    return parsed.data;
+  } catch {
+    return null;
+  }
+}
+
+export function writeCache<T>(key: string, data: T): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(key, JSON.stringify({ ts: Date.now(), data }));
+  } catch {
+    // Ignore storage quota errors cleanly
+  }
+}
+
+export function clearCacheKeys(...keys: string[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    keys.forEach((k) => localStorage.removeItem(k));
+  } catch {}
+}
+
+/**
+ * Silently prefetches a Q&A or Article detail into localStorage cache
+ * so clicking "Next Question" or opening a card feels instantaneous.
+ */
+export function prefetchDetail(
+  type: "qa" | "common-qa" | "articles",
+  id: number | string
+): void {
+  if (typeof window === "undefined") return;
+  const cacheKey = `ccdm_cache_${type}_${id}`;
+  if (readCache(cacheKey, 600000)) return;
+  fastFetch(`${type}/${id}`)
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => {
+      if (data) writeCache(cacheKey, data);
+    })
+    .catch(() => {});
 }
 
 /**
