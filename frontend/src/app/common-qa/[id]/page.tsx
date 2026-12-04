@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { API_BASE_URL, fetchWithRetry } from "@/config/api";
+import { API_BASE_URL, fetchWithRetry, sortQAsAscending } from "@/config/api";
 import { useAdmin } from "@/context/AdminContext";
 import RichTextEditor from "@/components/RichTextEditor";
 import ShareButton from "@/components/ShareButton";
@@ -75,7 +75,8 @@ export default function CommonQAAnswer() {
             setComments(commentsData || []);
           }
           if (allQasRes && allQasRes.ok) {
-            const allQas: CommonQA[] = await allQasRes.json();
+            const rawQas: CommonQA[] = await allQasRes.json();
+            const allQas = sortQAsAscending(rawQas || []);
             const currentIndex = allQas.findIndex((q) => q.id.toString() === id);
             if (currentIndex !== -1 && currentIndex < allQas.length - 1) {
               setNextQa(allQas[currentIndex + 1]);

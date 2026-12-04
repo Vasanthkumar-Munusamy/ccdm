@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { API_BASE_URL } from "@/config/api";
+import { API_BASE_URL, sortQAsAscending } from "@/config/api";
 import RichTextEditor from "@/components/RichTextEditor";
 
 type QA = {
@@ -36,7 +36,7 @@ export default function QAManager() {
       const res = await fetch(`${API_BASE_URL}/api/qa`);
       if (res.ok) {
         const data = await res.json();
-        setQas(data);
+        setQas(sortQAsAscending(data || []));
       }
     } catch (err) {
       console.error("Failed to fetch QAs", err);

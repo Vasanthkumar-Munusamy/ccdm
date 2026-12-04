@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { API_BASE_URL, fetchWithRetry } from "@/config/api";
+import { API_BASE_URL, fetchWithRetry, sortQAsAscending } from "@/config/api";
 import { useAdmin } from "@/context/AdminContext";
 import RichTextEditor from "@/components/RichTextEditor";
 import ShareButton from "@/components/ShareButton";
@@ -31,7 +31,7 @@ export default function CommonQAList() {
       const res = await fetchWithRetry(`${API_BASE_URL}/api/common-qa`);
       if (res.ok) {
         const data = await res.json();
-        setQas(data || []);
+        setQas(sortQAsAscending(data || []));
       }
     } catch (err) {
       console.error("Failed to fetch Common QAs", err);

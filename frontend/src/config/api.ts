@@ -64,3 +64,27 @@ export async function fetchWithRetry(
 
   return fetch(url, options);
 }
+
+/**
+ * Sorts Q&A items in natural numeric ascending order by leading question number
+ * (e.g. "001) ...", "2) ...", "035) ..."), falling back to database ID ascending.
+ */
+export function sortQAsAscending<T extends { id: number; question: string }>(
+  items: T[]
+): T[] {
+  const getLeadingNumber = (question: string): number => {
+    const plain = (question || "")
+      .replace(/<[^>]*>/g, " ")
+      .replace(/&nbsp;|\u00A0/g, " ")
+      .trim();
+    const match = plain.match(/^(\d+)/);
+    return match ? parseInt(match[1], 10) : Number.MAX_SAFE_INTEGER;
+  };
+
+  return [...items].sort((a, b) => {
+    const numA = getLeadingNumber(a.question);
+    const numB = getLeadingNumber(b.question);
+    if (numA !== numB) return numA - numB;
+    return a.id - b.id;
+  });
+}

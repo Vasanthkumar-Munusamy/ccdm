@@ -9,15 +9,45 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"math"
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
+	"sort"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
+
+var (
+	htmlTagRegex    = regexp.MustCompile(`<[^>]*>`)
+	leadingNumRegex = regexp.MustCompile(`^(\d+)`)
+)
+
+func extractQuestionNumber(question string) int {
+	plain := htmlTagRegex.ReplaceAllString(question, " ")
+	plain = strings.ReplaceAll(plain, "&nbsp;", " ")
+	plain = strings.ReplaceAll(plain, "\u00A0", " ")
+	plain = strings.TrimSpace(plain)
+	if match := leadingNumRegex.FindStringSubmatch(plain); len(match) > 1 {
+		if n, err := strconv.Atoi(match[1]); err == nil {
+			return n
+		}
+	}
+	return math.MaxInt
+}
+
+func compareQuestionOrder(qA string, idA uint, qB string, idB uint) bool {
+	numA, numB := extractQuestionNumber(qA), extractQuestionNumber(qB)
+	if numA != numB {
+		return numA < numB
+	}
+	return idA < idB
+}
 
 func main() {
 	// Connect to database and auto-migrate models
@@ -222,10 +252,13 @@ func main() {
 	// Caste Denial QA Endpoints
 	r.GET("/api/qa", func(c *gin.Context) {
 		var qas []models.CasteDenialQA
-		if err := db.DB.Find(&qas).Error; err != nil {
+		if err := db.DB.Order("id asc").Find(&qas).Error; err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch QAs"})
 			return
 		}
+		sort.SliceStable(qas, func(i, j int) bool {
+			return compareQuestionOrder(qas[i].Question, qas[i].ID, qas[j].Question, qas[j].ID)
+		})
 		c.JSON(http.StatusOK, qas)
 	})
 
@@ -362,10 +395,13 @@ func main() {
 	// Common Questions Endpoints
 	r.GET("/api/common-qa", func(c *gin.Context) {
 		var qas []models.CommonQuestion
-		if err := db.DB.Find(&qas).Error; err != nil {
+		if err := db.DB.Order("id asc").Find(&qas).Error; err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch Common QAs"})
 			return
 		}
+		sort.SliceStable(qas, func(i, j int) bool {
+			return compareQuestionOrder(qas[i].Question, qas[i].ID, qas[j].Question, qas[j].ID)
+		})
 		c.JSON(http.StatusOK, qas)
 	})
 
