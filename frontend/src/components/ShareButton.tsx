@@ -54,10 +54,11 @@ export default function ShareButton({
 
   const handleCopyLink = async () => {
     const shareUrl = getShareUrl();
+    const copyContent = cleanTitle ? `${cleanTitle}\n${shareUrl}` : shareUrl;
     try {
-      await navigator.clipboard.writeText(shareUrl);
+      await navigator.clipboard.writeText(copyContent);
       setCopied(true);
-      showToast("Link copied to clipboard!");
+      showToast("Question & link copied to clipboard!");
       setTimeout(() => setCopied(false), 2000);
     } catch {
       showToast("Could not copy link automatically.");
