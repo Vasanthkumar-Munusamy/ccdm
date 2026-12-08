@@ -213,7 +213,7 @@ export default function CasteDenialQAList() {
                   href={`/caste-denial-qa/${qa.id}`}
                   onMouseEnter={() => prefetchDetail("qa", qa.id)}
                   onTouchStart={() => prefetchDetail("qa", qa.id)}
-                  className="flex-1 text-[#c2185b] hover:text-[#ad1457] hover:underline font-medium text-sm md:text-lg transition-colors leading-snug break-words [&>p]:inline [&>p]:m-0"
+                  className="flex-1 text-[#c2185b] hover:text-[#ad1457] underline decoration-[#c2185b]/70 hover:decoration-[#ad1457] underline-offset-4 font-medium text-sm md:text-lg transition-colors leading-snug break-words [&>p]:inline [&>p]:m-0"
                 >
                   <span dangerouslySetInnerHTML={{ __html: qa.question.replace(/&nbsp;|\u00A0/g, ' ') }} />
                 </Link>
