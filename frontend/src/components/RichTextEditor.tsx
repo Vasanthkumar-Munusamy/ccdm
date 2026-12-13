@@ -4,7 +4,16 @@ import React, { useId, useState, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import "react-quill-new/dist/quill.snow.css";
 
-const ReactQuill = dynamic(() => import("react-quill-new"), { ssr: false });
+let CachedQuill: any = null;
+
+const ReactQuill = dynamic(
+  async () => {
+    const mod = await import("react-quill-new");
+    CachedQuill = (mod.default as any)?.Quill || (mod as any)?.Quill || null;
+    return mod;
+  },
+  { ssr: false }
+);
 
 const PRESET_COLORS = [
   "#000000", // Black
@@ -83,14 +92,15 @@ export default function RichTextEditor({
   const wrapperRef = useRef<HTMLDivElement>(null);
   const colorDivRef = useRef<HTMLDivElement>(null);
   const controlBarRef = useRef<HTMLDivElement>(null);
+  const quillRef = useRef<any>(null);
   const savedSelectionRef = useRef<{ index: number; length: number } | null>(null);
 
-  const [activeQuill, setActiveQuill] = useState<any>(null);
   const [isColorDivOpen, setIsColorDivOpen] = useState(false);
   const [colorType, setColorType] = useState<"color" | "background">("color");
   const [colorOrigin, setColorOrigin] = useState<"top" | "bottom">("top");
   const [customColors, setCustomColors] = useState<string[]>([]);
   const [hexInput, setHexInput] = useState("");
+  const [pickerValue, setPickerValue] = useState("#c2185b");
 
   // Toolbar position: 'top' or 'bottom'
   const [toolbarPos, setToolbarPos] = useState<"top" | "bottom">("top");
@@ -98,15 +108,25 @@ export default function RichTextEditor({
   // Floating text selection formatting bar
   const [isTextSelected, setIsTextSelected] = useState(false);
 
-  // Helper to obtain Quill instance
+  // Helper to obtain the real Quill 2 instance synchronously
   const getQuill = () => {
-    if (activeQuill) return activeQuill;
+    if (quillRef.current) return quillRef.current;
     const wrapper = wrapperRef.current;
-    const containerEl = wrapper?.querySelector(".ql-container") as any;
-    const q = containerEl?.__quill;
-    if (q) {
-      setActiveQuill(q);
-      return q;
+    const containerEl = wrapper?.querySelector(".ql-container") as HTMLElement | null;
+    if (containerEl) {
+      if (CachedQuill?.find) {
+        const q = CachedQuill.find(containerEl);
+        if (q) {
+          quillRef.current = q;
+          return q;
+        }
+      }
+      // Fallback for Quill 1 compatibility if ever present
+      const legacy = (containerEl as any).__quill;
+      if (legacy) {
+        quillRef.current = legacy;
+        return legacy;
+      }
     }
     return null;
   };
@@ -170,29 +190,25 @@ export default function RichTextEditor({
       const wrapper = wrapperRef.current;
       if (!wrapper) return;
 
+      // Never overwrite or clear saved selection while Color Div / OS picker is open
+      if (isColorDivOpen) return;
+
       const sel = window.getSelection();
-      if (!sel || sel.rangeCount === 0 || sel.isCollapsed) {
-        if (!isColorDivOpen) {
-          setIsTextSelected(false);
-        }
+      const editorEl = wrapper.querySelector(".ql-editor");
+      if (!sel || sel.rangeCount === 0 || !editorEl || !editorEl.contains(sel.anchorNode)) {
+        setIsTextSelected(false);
         return;
       }
 
-      const editorEl = wrapper.querySelector(".ql-editor");
-      if (editorEl && editorEl.contains(sel.anchorNode)) {
-        const q = getQuill();
-        if (q) {
-          const qSel = q.getSelection();
-          if (qSel && qSel.length > 0) {
-            savedSelectionRef.current = qSel;
-          }
-        }
-        setIsTextSelected(true);
-      } else {
-        if (!isColorDivOpen) {
-          setIsTextSelected(false);
+      const q = getQuill();
+      if (q) {
+        const qSel = q.getSelection();
+        if (qSel) {
+          savedSelectionRef.current = qSel;
         }
       }
+
+      setIsTextSelected(!sel.isCollapsed);
     };
 
     document.addEventListener("selectionchange", handleSelectionChange);
@@ -216,44 +232,78 @@ export default function RichTextEditor({
     });
   };
 
-  // Listen for toolbar button clicks to open Color Div
+  // Listen for toolbar button clicks to open Color Div & keep toolbar icons decorated
   useEffect(() => {
     const wrapper = wrapperRef.current;
     if (!wrapper) return;
 
+    const syncCurrentColorInputs = (q: any, type: "color" | "background") => {
+      try {
+        const range = savedSelectionRef.current || q?.getSelection();
+        const formats = range ? q?.getFormat(range.index, range.length) : q?.getFormat();
+        const existing = formats?.[type];
+        if (typeof existing === "string" && /^#[0-9a-f]{3,6}$/i.test(existing.trim())) {
+          const normalized = existing.trim().toLowerCase();
+          setPickerValue(normalized);
+          setHexInput(normalized.replace(/^#/, ""));
+        } else {
+          setHexInput("");
+        }
+      } catch {
+        setHexInput("");
+      }
+    };
+
     const handleOpenColorDiv = (e: any) => {
       const { type, origin, quill } = e.detail;
-      setActiveQuill(quill);
+      if (quill) {
+        quillRef.current = quill;
+      }
+      const q = quill || getQuill();
       setColorType(type);
       setColorOrigin(origin || (toolbarPos === "bottom" ? "bottom" : "top"));
-      if (quill) {
-        const sel = quill.getSelection();
-        if (sel) {
+      if (q) {
+        const sel = q.getSelection();
+        // Preserve non-empty selection if clicking toolbar momentarily collapsed focus
+        if (sel && (sel.length > 0 || !savedSelectionRef.current || savedSelectionRef.current.length === 0)) {
           savedSelectionRef.current = sel;
         }
+        syncCurrentColorInputs(q, type);
       }
       setIsColorDivOpen(true);
     };
 
+    const decorateToolbarButtons = () => {
+      const colorBtn = wrapper.querySelector("button.ql-color") as HTMLElement | null;
+      if (colorBtn && !colorBtn.dataset.styled) {
+        colorBtn.dataset.styled = "true";
+        colorBtn.innerHTML =
+          '<span style="font-weight:bold; color:#ff0000; font-size: 14px; text-decoration:underline;">A</span>';
+        colorBtn.title = "Text Color";
+        colorBtn.addEventListener("mousedown", (ev) => ev.preventDefault());
+      }
+
+      const bgBtn = wrapper.querySelector("button.ql-background") as HTMLElement | null;
+      if (bgBtn && !bgBtn.dataset.styled) {
+        bgBtn.dataset.styled = "true";
+        bgBtn.innerHTML =
+          '<span style="font-weight:bold; background-color:#ffeb3b; color:#000; padding:0 3px; border-radius: 2px; font-size: 12px;">Bg</span>';
+        bgBtn.title = "Background Color";
+        bgBtn.addEventListener("mousedown", (ev) => ev.preventDefault());
+      }
+    };
+
     wrapper.addEventListener("open-color-div", handleOpenColorDiv);
+    decorateToolbarButtons();
 
-    // Label toolbar buttons with clear icons
-    const colorBtn = wrapper.querySelector("button.ql-color");
-    if (colorBtn && !colorBtn.innerHTML.includes("Text Color")) {
-      colorBtn.innerHTML =
-        '<span style="font-weight:bold; color:#ff0000; font-size: 14px; text-decoration:underline;">A</span>';
-      (colorBtn as HTMLElement).title = "Text Color";
-    }
-
-    const bgBtn = wrapper.querySelector("button.ql-background");
-    if (bgBtn && !bgBtn.innerHTML.includes("Background Color")) {
-      bgBtn.innerHTML =
-        '<span style="font-weight:bold; background-color:#ffeb3b; color:#000; padding:0 3px; border-radius: 2px; font-size: 12px;">Bg</span>';
-      (bgBtn as HTMLElement).title = "Background Color";
-    }
+    const observer = new MutationObserver(() => {
+      decorateToolbarButtons();
+    });
+    observer.observe(wrapper, { childList: true, subtree: true });
 
     return () => {
       wrapper.removeEventListener("open-color-div", handleOpenColorDiv);
+      observer.disconnect();
     };
   }, [toolbarPos]);
 
@@ -261,27 +311,29 @@ export default function RichTextEditor({
   const toggleFormat = (formatName: string, value: any = true) => {
     const q = getQuill();
     if (!q) return;
-    q.focus();
-    if (savedSelectionRef.current) {
-      q.setSelection(
-        savedSelectionRef.current.index,
-        savedSelectionRef.current.length
-      );
+    const range = savedSelectionRef.current || q.getSelection();
+    if (range && range.length > 0) {
+      const formats = q.getFormat(range.index, range.length);
+      const isCurrentlyFormatted = !!formats[formatName];
+      q.formatText(range.index, range.length, formatName, isCurrentlyFormatted ? false : value, "user");
+      setTimeout(() => {
+        try {
+          q.setSelection(range.index, range.length, "silent");
+        } catch {}
+      }, 0);
+    } else {
+      q.focus();
+      const formats = q.getFormat();
+      q.format(formatName, !formats[formatName] ? value : false, "user");
     }
-    const formats = q.getFormat();
-    const isCurrentlyFormatted = !!formats[formatName];
-    q.format(formatName, isCurrentlyFormatted ? false : value);
   };
 
   const handleRemoveFormat = () => {
     const q = getQuill();
     if (!q) return;
-    q.focus();
-    if (savedSelectionRef.current) {
-      q.removeFormat(
-        savedSelectionRef.current.index,
-        savedSelectionRef.current.length
-      );
+    const range = savedSelectionRef.current || q.getSelection();
+    if (range && range.length > 0) {
+      q.removeFormat(range.index, range.length, "user");
     }
   };
 
@@ -289,35 +341,70 @@ export default function RichTextEditor({
     const q = getQuill();
     if (q) {
       const sel = q.getSelection();
-      if (sel) savedSelectionRef.current = sel;
+      if (sel && (sel.length > 0 || !savedSelectionRef.current || savedSelectionRef.current.length === 0)) {
+        savedSelectionRef.current = sel;
+      }
+      try {
+        const range = savedSelectionRef.current || sel;
+        const formats = range ? q.getFormat(range.index, range.length) : q.getFormat();
+        const existing = formats?.[type];
+        if (typeof existing === "string" && /^#[0-9a-f]{3,6}$/i.test(existing.trim())) {
+          const normalized = existing.trim().toLowerCase();
+          setPickerValue(normalized);
+          setHexInput(normalized.replace(/^#/, ""));
+        } else {
+          setHexInput("");
+        }
+      } catch {
+        setHexInput("");
+      }
     }
     setColorType(type);
     setColorOrigin("bottom");
     setIsColorDivOpen(true);
   };
 
-  // Apply chosen color to the editor
-  const applyColor = (colorValue: string | false) => {
+  // Apply chosen color to the editor directly on the saved range
+  const applyColor = (
+    colorValue: string | false,
+    options: { close?: boolean; saveCustom?: boolean } = {}
+  ) => {
+    const { close = true, saveCustom = true } = options;
     const q = getQuill();
     if (q) {
-      q.focus();
-      if (savedSelectionRef.current) {
-        q.setSelection(
-          savedSelectionRef.current.index,
-          savedSelectionRef.current.length
-        );
-      }
-      q.format(colorType, colorValue);
-
+      let formattedValue: string | false = colorValue;
       if (typeof colorValue === "string") {
-        let formattedColor = colorValue.trim();
-        if (!formattedColor.startsWith("#") && /^[0-9A-Fa-f]{3,6}$/.test(formattedColor)) {
-          formattedColor = "#" + formattedColor;
+        let trimmed = colorValue.trim();
+        if (!trimmed.startsWith("#") && /^[0-9A-Fa-f]{3,6}$/.test(trimmed)) {
+          trimmed = "#" + trimmed;
         }
-        addCustomColor(formattedColor);
+        formattedValue = trimmed;
+      }
+
+      const range = savedSelectionRef.current || q.getSelection();
+      if (range && range.length > 0) {
+        q.formatText(range.index, range.length, colorType, formattedValue, "user");
+        setTimeout(() => {
+          try {
+            q.setSelection(range.index, range.length, "silent");
+          } catch {}
+        }, 0);
+      } else {
+        q.focus();
+        q.format(colorType, formattedValue, "user");
+      }
+
+      if (typeof formattedValue === "string" && saveCustom) {
+        addCustomColor(formattedValue);
+      }
+      if (typeof formattedValue === "string") {
+        setPickerValue(formattedValue.toLowerCase());
+        setHexInput(formattedValue.replace(/^#/, ""));
       }
     }
-    setIsColorDivOpen(false);
+    if (close) {
+      setIsColorDivOpen(false);
+    }
   };
 
   return (
@@ -433,6 +520,12 @@ export default function RichTextEditor({
         theme="snow"
         value={value || ""}
         onChange={onChange}
+        onChangeSelection={(range) => {
+          if (range && !isColorDivOpen) {
+            savedSelectionRef.current = range;
+            setIsTextSelected(range.length > 0);
+          }
+        }}
         modules={quillModules}
         placeholder={placeholder}
       />
@@ -578,6 +671,7 @@ export default function RichTextEditor({
                 <button
                   key={hex}
                   type="button"
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => applyColor(hex)}
                   className="w-7 h-7 rounded-md border border-slate-300 shadow-xs hover:scale-110 hover:shadow-md transition-all cursor-pointer relative"
                   style={{ backgroundColor: hex }}
@@ -626,6 +720,7 @@ export default function RichTextEditor({
                   <button
                     key={`${color}-${index}`}
                     type="button"
+                    onMouseDown={(e) => e.preventDefault()}
                     onClick={() => applyColor(color)}
                     className="w-7 h-7 rounded-md border border-slate-300 shadow-xs hover:scale-110 hover:shadow-md transition-all cursor-pointer flex-shrink-0 relative"
                     style={{ backgroundColor: color }}
@@ -645,13 +740,24 @@ export default function RichTextEditor({
           {/* Pick Custom Color via Native Dialog or Hex */}
           <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-col gap-2">
             <label className="flex items-center justify-center gap-2 bg-pink-50 hover:bg-pink-100 border border-pink-200 text-[#c2185b] text-xs font-semibold py-2 px-3 rounded-lg cursor-pointer transition-colors shadow-xs active:scale-98">
-              <span>🎨</span>
+              <span
+                className="w-4 h-4 rounded-full border border-slate-300 shadow-xs flex-shrink-0"
+                style={{ backgroundColor: pickerValue }}
+              />
               <span>Pick Custom Color...</span>
               <input
                 type="color"
+                value={pickerValue}
+                onInput={(e) => {
+                  const val = (e.target as HTMLInputElement).value;
+                  if (val) {
+                    applyColor(val, { close: false, saveCustom: false });
+                  }
+                }}
                 onChange={(e) => {
-                  if (e.target.value) {
-                    applyColor(e.target.value);
+                  const val = e.target.value;
+                  if (val) {
+                    applyColor(val, { close: false, saveCustom: true });
                   }
                 }}
                 className="sr-only"
@@ -672,10 +778,9 @@ export default function RichTextEditor({
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
                       e.preventDefault();
-                      const clean = hexInput.trim().replace(/^#/, "");
+                      const clean = (hexInput.trim() || pickerValue).replace(/^#/, "");
                       if (/^[0-9A-Fa-f]{3,6}$/.test(clean)) {
                         applyColor("#" + clean);
-                        setHexInput("");
                       }
                     }
                   }}
@@ -684,11 +789,11 @@ export default function RichTextEditor({
               </div>
               <button
                 type="button"
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
-                  const clean = hexInput.trim().replace(/^#/, "");
+                  const clean = (hexInput.trim() || pickerValue).replace(/^#/, "");
                   if (/^[0-9A-Fa-f]{3,6}$/.test(clean)) {
                     applyColor("#" + clean);
-                    setHexInput("");
                   }
                 }}
                 className="text-xs bg-[#c2185b] hover:bg-[#ad1457] text-white font-semibold px-3 py-1.5 rounded-lg transition-colors cursor-pointer shadow-xs"
