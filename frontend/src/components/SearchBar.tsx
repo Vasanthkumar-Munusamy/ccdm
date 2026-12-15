@@ -393,13 +393,13 @@ export default function SearchBar() {
                         )}
                       </div>
 
-                      <div className="text-sm md:text-base font-medium leading-snug">
+                      <div className="text-sm md:text-base font-medium leading-snug break-words w-full">
                         {highlightMatch(item.displayQuestion, query)}
                       </div>
 
                       {/* If matched inside the answer text, show a snippet with the match highlighted */}
                       {item.answerSnippet && (
-                        <div className="mt-1 text-xs text-slate-700 bg-amber-50/80 border border-amber-200/80 rounded-md p-2 leading-relaxed font-normal">
+                        <div className="mt-1 text-xs text-slate-700 bg-amber-50/80 border border-amber-200/80 rounded-md p-2 leading-relaxed font-normal break-words w-full">
                           <span className="font-semibold text-amber-900 mr-1.5">
                             {ANSWER_PREFIX[activeLang] || ANSWER_PREFIX.ta}
                           </span>

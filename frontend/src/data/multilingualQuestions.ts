@@ -547,6 +547,20 @@ export interface SearchResultItem {
   answerSnippet?: string;
 }
 
+function stripHtmlAndEntities(html: string): string {
+  return (html || '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;|\u00A0/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&#(\d+);/g, (_m, code) => String.fromCharCode(Number(code)))
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export function searchQuestions(
   query: string,
   activeLang: 'ta' | 'en' | 'ml' | 'kn' | 'te' | 'hi',
@@ -613,7 +627,7 @@ export function searchQuestions(
     // Check live answer from database first if present
     const liveRawAnswer = liveAnswerMap.get(`${item.type}-${item.id}`);
     if (liveRawAnswer) {
-      const cleanLive = liveRawAnswer.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      const cleanLive = stripHtmlAndEntities(liveRawAnswer);
       if (cleanLive.toLowerCase().includes(q)) {
         matchedInAnswer = true;
         matchedAnswerLang = 'ta';
@@ -624,7 +638,7 @@ export function searchQuestions(
     // If not matched in live answer, check precompiled multilingual answers
     if (!matchedInAnswer) {
       // Prioritize checking user's currently active language first
-      const activeLangAnswer = (answerTranslations[activeLang] || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      const activeLangAnswer = stripHtmlAndEntities(answerTranslations[activeLang] || '');
       if (activeLangAnswer && activeLangAnswer.toLowerCase().includes(q)) {
         matchedInAnswer = true;
         matchedAnswerLang = activeLang;
@@ -632,7 +646,7 @@ export function searchQuestions(
       } else {
         // Check all other available languages (ta, en, kn, te, ml, hi)
         for (const lang of langList) {
-          const langAnswer = (answerTranslations[lang] || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+          const langAnswer = stripHtmlAndEntities(answerTranslations[lang] || '');
           if (langAnswer && langAnswer.toLowerCase().includes(q)) {
             matchedInAnswer = true;
             matchedAnswerLang = lang;
@@ -650,7 +664,7 @@ export function searchQuestions(
           ? (staticAnswers.common as Record<string, string>)[String(item.id)]
           : (staticAnswers.casteDenial as Record<string, string>)[String(item.id)]) ||
         '';
-      const cleanAnswer = rawAnswer.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      const cleanAnswer = stripHtmlAndEntities(rawAnswer);
       if (cleanAnswer && cleanAnswer.toLowerCase().includes(q)) {
         matchedInAnswer = true;
         matchedAnswerLang = 'ta';
@@ -690,8 +704,9 @@ export function searchQuestions(
       answerOnlyResults.some(r => r.type === extra.type && r.id === extra.id);
 
     if (!alreadyExists) {
-      const qMatched = extra.question.toLowerCase().includes(q);
-      const cleanAns = (extra.answer || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      const cleanExtraQ = stripHtmlAndEntities(extra.question);
+      const qMatched = cleanExtraQ.toLowerCase().includes(q);
+      const cleanAns = stripHtmlAndEntities(extra.answer || '');
       const aMatched = cleanAns.toLowerCase().includes(q);
 
       if (qMatched || aMatched) {
@@ -703,8 +718,8 @@ export function searchQuestions(
           type: extra.type,
           path,
           categoryLabel,
-          displayQuestion: extra.question,
-          originalTamilQuestion: extra.question,
+          displayQuestion: cleanExtraQ,
+          originalTamilQuestion: cleanExtraQ,
           matchedIn: qMatched ? 'question' : 'answer',
           answerSnippet: aMatched ? extractSnippet(cleanAns, q) : undefined
         };
