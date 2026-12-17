@@ -38,11 +38,11 @@ export default function AdminDashboard() {
         <h2 className="text-2xl font-bold text-slate-800 mb-6">Welcome, Admin</h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-          <Link href="/admin/qa" className="block bg-white p-6 rounded-lg shadow hover:shadow-md transition-shadow border border-slate-200">
+          <Link href="/admin/caste-denial-questions" className="block bg-white p-6 rounded-lg shadow hover:shadow-md transition-shadow border border-slate-200">
             <h3 className="text-lg font-bold text-[#c2185b] mb-2">Caste Denial Questions</h3>
             <p className="text-slate-600 text-sm">Manage questions and answers shown on the public website.</p>
           </Link>
-          <Link href="/admin/common-qa" className="block bg-white p-6 rounded-lg shadow hover:shadow-md transition-shadow border border-slate-200">
+          <Link href="/admin/hindus-questions" className="block bg-white p-6 rounded-lg shadow hover:shadow-md transition-shadow border border-slate-200">
             <h3 className="text-lg font-bold text-[#c2185b] mb-2">Hindu's Questions</h3>
             <p className="text-slate-600 text-sm">Manage hindu's questions shown on the public website.</p>
           </Link>

@@ -270,7 +270,7 @@ export default function CasteDenialQAAnswer() {
       });
       if (res.ok) {
         clearCacheKeys("ccdm_cache_qa_list", `ccdm_cache_qa_${id}`, "ccdm_cache_search_qas");
-        router.push("/caste-denial-qa");
+        router.push("/caste-denial-questions");
       } else {
         alert("Failed to delete question.");
       }
@@ -284,7 +284,7 @@ export default function CasteDenialQAAnswer() {
 
       <main className="max-w-4xl mx-auto py-12 px-4">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <Link href="/caste-denial-qa" className="text-[#c2185b] hover:text-[#ad1457] font-medium flex items-center gap-1">
+          <Link href="/caste-denial-questions" className="text-[#c2185b] hover:text-[#ad1457] font-medium flex items-center gap-1">
             <span>←</span> Back to Questions
           </Link>
 
@@ -342,8 +342,8 @@ export default function CasteDenialQAAnswer() {
             <div className="text-center py-10">
               <h2 className="text-2xl font-bold text-red-600 mb-2">Question Not Found</h2>
               <p className="text-slate-600 mb-6">The question you are looking for does not exist or has been removed.</p>
-              <Link href="/caste-denial-qa" className="bg-[#c2185b] text-white px-6 py-2 rounded font-medium hover:bg-[#ad1457]">
-                Return to Q&A List
+              <Link href="/caste-denial-questions" className="bg-[#c2185b] text-white px-6 py-2 rounded font-medium hover:bg-[#ad1457]">
+                Return to Questions List
               </Link>
             </div>
           ) : (
@@ -368,7 +368,7 @@ export default function CasteDenialQAAnswer() {
               {nextQa && (
                 <div className="mt-10 border-t border-pink-100 pt-6">
                   <Link
-                    href={`/caste-denial-qa/${nextQa.id}`}
+                    href={`/caste-denial-questions/${nextQa.id}`}
                     className="flex flex-col sm:items-end sm:text-right group"
                   >
                     <span className="text-sm font-semibold text-slate-500 mb-1 group-hover:text-[#c2185b] transition-colors">Next Question →</span>

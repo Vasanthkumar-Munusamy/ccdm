@@ -43,7 +43,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 1,
     type: 'common',
-    path: '/common-qa/1',
+    path: '/hindus-questions/1',
     translations: {
       ta: '1) இயேசு ஒரு சாதாரண மனிதன்தானே!',
       en: "1) Jesus is just an ordinary man, isn't he!",
@@ -57,7 +57,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 2,
     type: 'common',
-    path: '/common-qa/2',
+    path: '/hindus-questions/2',
     translations: {
       ta: '2) இயேசு தெய்வம் என்று பைபிளில் எழுதப்பட்டுள்ளதா ?',
       en: '2) Is it written in the Bible that Jesus is God?',
@@ -71,7 +71,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 3,
     type: 'common',
-    path: '/common-qa/3',
+    path: '/hindus-questions/3',
     translations: {
       ta: '3) இயேசு தன்னைத்தான் தெய்வமென்று கூறினாரா ?',
       en: '3) Did Jesus claim Himself to be God?',
@@ -85,7 +85,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 4,
     type: 'common',
-    path: '/common-qa/4',
+    path: '/hindus-questions/4',
     translations: {
       ta: '4) இயேசுவை யாராவது தொழுததாக வேதத்தில் ஆதாரமுண்டா ?',
       en: '4) Is there evidence in the scriptures that anyone worshipped Jesus?',
@@ -99,7 +99,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 5,
     type: 'common',
-    path: '/common-qa/5',
+    path: '/hindus-questions/5',
     translations: {
       ta: '5) இயேசு தெய்வமானால் அவரை எப்படி கொன்றுவிட முடியும் ?',
       en: '5) If Jesus is God, how could He be killed?',
@@ -113,7 +113,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 6,
     type: 'common',
-    path: '/common-qa/6',
+    path: '/hindus-questions/6',
     translations: {
       ta: '6) மனிதர்கள் தவறு செய்திருக்க, நிரபராதி இயேசு கொல்லப்பட்டது நியாயமா ?',
       en: '6) When humans sinned, is it fair that the innocent Jesus was killed?',
@@ -127,7 +127,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 7,
     type: 'common',
-    path: '/common-qa/7',
+    path: '/hindus-questions/7',
     translations: {
       ta: '7) இயேசுவால் நோய்களை குணப்படுத்த முடியுமானால், கிறிஸ்தவர்கள் மருத்துவமனைகள் தொடங்க வேண்டிய தேவை இல்லையே ?',
       en: '7) If Jesus could heal diseases, why do Christians need to start hospitals?',
@@ -141,7 +141,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 8,
     type: 'common',
-    path: '/common-qa/8',
+    path: '/hindus-questions/8',
     translations: {
       ta: '8) இயேசு இன்றும் உயிரோடிருக்கிறார் என்று எப்படி சொல்கிறீர்கள் ?',
       en: '8) How do you say that Jesus is alive today?',
@@ -155,7 +155,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 9,
     type: 'common',
-    path: '/common-qa/9',
+    path: '/hindus-questions/9',
     translations: {
       ta: '9) பரலோகத்திற்கு போகும் ஒரே வழி இயேசுவானால், இயேசுவுக்குமுன் இறந்தோரும், அவரைத் தெரியாமல் இறப்போரும் எங்கே போவார்கள் ?',
       en: '9) If Jesus is the only way to heaven, where do those who died before Him or without knowing Him go?',
@@ -169,7 +169,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 10,
     type: 'common',
-    path: '/common-qa/10',
+    path: '/hindus-questions/10',
     translations: {
       ta: '10) கிறிஸ்து கிறிஸ்தவர்களுக்கு மட்டுமே உரியவர்.',
       en: '10) Christ belongs only to Christians.',
@@ -185,7 +185,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 1,
     type: 'caste-denial',
-    path: '/caste-denial-qa/1',
+    path: '/caste-denial-questions/1',
     translations: {
       ta: '1) கிறிஸ்தவர்களுக்குள் சாதியே இல்லையே! இல்லாத சாதியை எப்படி ஒழிப்பீர்கள்?',
       en: "1) There is no caste among Christians at all! How can you eradicate a caste that doesn't exist?",
@@ -199,7 +199,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 2,
     type: 'caste-denial',
-    path: '/caste-denial-qa/2',
+    path: '/caste-denial-questions/2',
     translations: {
       ta: '2) சாதியம் பெரிய பாவமா?',
       en: '2) Is casteism a big sin?',
@@ -213,7 +213,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 3,
     type: 'caste-denial',
-    path: '/caste-denial-qa/3',
+    path: '/caste-denial-questions/3',
     translations: {
       ta: '3) கடவுள் படைக்கும்போது ஜாதி ஜாதியாகப் படைத்தார் என்று வேதம் கூறுகிறதே!',
       en: '3) The Bible says God created species/kinds when He created!',
@@ -227,7 +227,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 4,
     type: 'caste-denial',
-    path: '/caste-denial-qa/4',
+    path: '/caste-denial-questions/4',
     translations: {
       ta: '4) மொழி அடிப்படையில் வெவ்வேறு சபைகள் தனித்தனியாக இருப்பதுபோல, சாதி அடிப்படையில் சபைகள் தனித்தனியாக இருப்பதில் என்ன தவறு இருக்கிறது?',
       en: '4) Just as churches exist separately based on language, what is wrong with having separate churches based on caste?',
@@ -241,7 +241,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 5,
     type: 'caste-denial',
-    path: '/caste-denial-qa/5',
+    path: '/caste-denial-questions/5',
     translations: {
       ta: '5) பாபேலில் பாஷைகளை பிரித்ததே கடவுள் அல்லவா! அப்படியானால் சாதிப் பிரிவுகள் தவறு என்று எப்படி சொல்கிறீர்கள்?',
       en: "5) Wasn't it God who divided languages at Babel! Then how do you say caste divisions are wrong?",
@@ -255,7 +255,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 6,
     type: 'caste-denial',
-    path: '/caste-denial-qa/6',
+    path: '/caste-denial-questions/6',
     translations: {
       ta: '6) தொழில் அடிப்படையில் ஜாதி பிரிந்திருப்பதில் என்ன தவறு இருக்கிறது?',
       en: '6) What is wrong with caste divisions based on occupation or profession?',
@@ -269,7 +269,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 7,
     type: 'caste-denial',
-    path: '/caste-denial-qa/7',
+    path: '/caste-denial-questions/7',
     translations: {
       ta: '7) ஏழை-பணக்காரர், படித்தவர்-பாமரர் என்ற பாகுபாடுகள் சபையிலுண்டே!',
       en: '7) There are discriminations like rich-poor, educated-uneducated in the church!',
@@ -283,7 +283,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 8,
     type: 'caste-denial',
-    path: '/caste-denial-qa/8',
+    path: '/caste-denial-questions/8',
     translations: {
       ta: '8) ஆணென்றும் பெண்ணென்றுமில்லை’ (கலா. 3:28) என்று பவுல் சொல்வதால், விசுவாசிகளுக்குள் ஆணென்றும் பெண்ணென்றும் வேறுபாடே இல்லை என்று கூற முடியுமா?',
       en: "8) When Paul says 'There is neither male nor female' (Gal. 3:28), can we say there is no difference between male and female among believers?",
@@ -297,7 +297,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 9,
     type: 'caste-denial',
-    path: '/caste-denial-qa/9',
+    path: '/caste-denial-questions/9',
     translations: {
       ta: '9) நான் யாரையும் கீழ்சாதி என்று புறக்கணிக்கவில்லை. நான் என் சாதியில் திருமணம் செய்வது எப்படி தவறாகும்? கிறிஸ்தவர்கள் அவரவர் சாதியில் திருமணம் செய்யட்டுமே! அதில் என்ன தவறு இருக்கிறது?',
       en: "9) I don't look down on anyone as lower caste. How is marrying within my own caste wrong? Let Christians marry within their caste, what is wrong with that?",
@@ -311,7 +311,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 10,
     type: 'caste-denial',
-    path: '/caste-denial-qa/10',
+    path: '/caste-denial-questions/10',
     translations: {
       ta: '10) கலப்புத் திருமணம் செய்யச் சொல்கிறீர்களா?',
       en: '10) Are you telling us to do inter-caste marriage?',
@@ -325,7 +325,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 11,
     type: 'caste-denial',
-    path: '/caste-denial-qa/11',
+    path: '/caste-denial-questions/11',
     translations: {
       ta: '11) ஆபிரகாம் தன் மகன் ஈசாக்குக்கு பெண் பார்க்கும்போது தன் சொந்த இனத்தாரிடத்தில் பெண் பார்க்க சொன்னாரே!',
       en: '11) Abraham told to seek a bride for his son Isaac from among his own kindred!',
@@ -339,7 +339,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 12,
     type: 'caste-denial',
-    path: '/caste-denial-qa/12',
+    path: '/caste-denial-questions/12',
     translations: {
       ta: '12) கடவுள் இஸ்ரயேல் மக்களை சிறப்பாக நேசித்தாரே! சாதி இல்லை என்று எப்படி சொல்கிறீர்கள்?',
       en: '12) God loved the people of Israel specifically! How do you say there is no caste?',
@@ -353,7 +353,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 13,
     type: 'caste-denial',
-    path: '/caste-denial-qa/13',
+    path: '/caste-denial-questions/13',
     translations: {
       ta: '13) விவிலிய கடவுள் யூதர் அல்லாதவரை வெறுத்தவர் அல்லவா!',
       en: "13) Didn't the biblical God hate non-Jews (Gentiles)?",
@@ -367,7 +367,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 14,
     type: 'caste-denial',
-    path: '/caste-denial-qa/14',
+    path: '/caste-denial-questions/14',
     translations: {
       ta: '14) இஸ்ரயேலர்கள் 12 குலங்களாக பிரிந்திருந்தார்கள். ஒரு குலத்தை சார்ந்தவர் பிற குலத்தை சார்ந்தவரை திருமணம் செய்யக்கூடாது என்று கடவுள் சொன்னாரே!',
       en: '14) The Israelites were divided into 12 tribes. God said that a person belonging to one tribe should not marry someone from another tribe!',
@@ -381,7 +381,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 15,
     type: 'caste-denial',
-    path: '/caste-denial-qa/15',
+    path: '/caste-denial-questions/15',
     translations: {
       ta: '15) லேவி குலத்தார் மட்டுமே தனக்கு ஊழியம் செய்யவேண்டும் (உபா.10:8) என்று கடவுள் கட்டளையிட்டாரே!',
       en: '15) God commanded that only the tribe of Levi should minister before Him (Deut. 10:8)!',
@@ -395,7 +395,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 16,
     type: 'caste-denial',
-    path: '/caste-denial-qa/16',
+    path: '/caste-denial-questions/16',
     translations: {
       ta: '16) நான் பிரிவினையை உண்டுபண்ண வந்தேன்” (மத். 10:34,35) என்று இயேசுவே கூறினாரே! அப்படியானால் சாதிப் பிரிவினைகளால் என்ன தவறு?',
       en: "16) Jesus Himself said, 'I came not to bring peace, but a sword / division' (Matt. 10:34-35)! Then what is wrong with caste divisions?",
@@ -409,7 +409,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 17,
     type: 'caste-denial',
-    path: '/caste-denial-qa/17',
+    path: '/caste-denial-questions/17',
     translations: {
       ta: '17) இயேசு கிறிஸ்து கானானியப் பெண்மணியை நாய்க்குட்டி என்று அழைத்தாரே!',
       en: '17) Jesus Christ called the Canaanite woman a dog / little dog!',
@@ -423,7 +423,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 18,
     type: 'caste-denial',
-    path: '/caste-denial-qa/18',
+    path: '/caste-denial-questions/18',
     translations: {
       ta: '18) இயேசு கிறிஸ்துவின் பன்னிரெண்டு திருத்தூதர்களில் யாருமே யூதர் அல்லாதவர் இல்லையே! ஆக, கிறிஸ்துவும் இன உணர்வு உடையவர்தானே!',
       en: "18) None of the twelve apostles of Jesus Christ was a non-Jew! So wasn't Christ also race-conscious?",
@@ -437,7 +437,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 19,
     type: 'caste-denial',
-    path: '/caste-denial-qa/19',
+    path: '/caste-denial-questions/19',
     translations: {
       ta: '19) என் வீட்டுக்குள் நீர் வர நான் தகுதியற்றவன் (மத். 8:8) என்று நூற்றுக்கு அதிபதி இயேசுவிடம் கூறினாரே! அது தீண்டாமை இல்லையா?',
       en: "19) The Centurion said to Jesus, 'I am not worthy that you should enter under my roof' (Matt. 8:8)! Isn't that untouchability?",
@@ -451,7 +451,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 20,
     type: 'caste-denial',
-    path: '/caste-denial-qa/20',
+    path: '/caste-denial-questions/20',
     translations: {
       ta: '20) ‘சாதியத்திலிருந்து விடுதலை’ என்ற உலகியல் நன்மை கிடைக்கும் என்று யாரும் இயேசுவிடம் வரவேண்டாம்! பாவ மன்னிப்புக்காகவும், நித்திய ஜீவனுக்காகவும் மட்டும் வந்தால் போதும்.',
       en: "20) No one needs to come to Jesus expecting worldly benefit like 'freedom from casteism'! It is enough to come for forgiveness of sins and eternal life.",
@@ -465,7 +465,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 21,
     type: 'caste-denial',
-    path: '/caste-denial-qa/21',
+    path: '/caste-denial-questions/21',
     translations: {
       ta: '21) இயேசு சாதியை ஒழிக்கச் சொல்லவில்லையே! சாதியை ஒழியுங்கள் என்று மறைநூல் நமக்குக் கட்டளையிடவில்லையே!',
       en: "21) Jesus didn't say to abolish caste! Scripture hasn't commanded us to eradicate caste!",
@@ -479,7 +479,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 22,
     type: 'caste-denial',
-    path: '/caste-denial-qa/22',
+    path: '/caste-denial-questions/22',
     translations: {
       ta: '22) நீங்கள் விளம்பரப் பிரியர்கள். அதனால்தான் சாதிமறுப்பைப் பற்றி போதிக்கிறீர்கள்.',
       en: "22) You are publicity seekers. That's why you preach about caste denial/rejection.",
@@ -493,7 +493,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 23,
     type: 'caste-denial',
-    path: '/caste-denial-qa/23',
+    path: '/caste-denial-questions/23',
     translations: {
       ta: '23) சாதி பார்ப்பவர்கள் பரலோகம் போகமுடியாது என்று கூறுகிறீர்களா?',
       en: '23) Are you saying that those who practice or observe caste cannot go to heaven?',
@@ -507,7 +507,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 24,
     type: 'caste-denial',
-    path: '/caste-denial-qa/24',
+    path: '/caste-denial-questions/24',
     translations: {
       ta: '24) ‘சாதி’ என்று அழைப்பதுதான் தவறு. அதை ‘குடி’ என்று அழைத்தால் தவறில்லையே!',
       en: "24) Calling it 'caste' (saathi) is wrong, but what is wrong if we call it 'kudi' (clan/community)?",
@@ -521,7 +521,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
   {
     id: 25,
     type: 'caste-denial',
-    path: '/caste-denial-qa/25',
+    path: '/caste-denial-questions/25',
     translations: {
       ta: '25) சாதி ஒழிந்துவிட்டால் தமிழன் என்ற நம் அடையாளமே ஒழிந்துவிடுமே!',
       en: '25) If caste is eradicated, our very identity as Tamils will be lost!',
@@ -711,7 +711,7 @@ export function searchQuestions(
 
       if (qMatched || aMatched) {
         const categoryLabel = CATEGORY_LABELS[extra.type][activeLang] || CATEGORY_LABELS[extra.type].ta;
-        const path = extra.type === 'common' ? `/common-qa/${extra.id}` : `/caste-denial-qa/${extra.id}`;
+        const path = extra.type === 'common' ? `/hindus-questions/${extra.id}` : `/caste-denial-questions/${extra.id}`;
 
         const item: SearchResultItem = {
           id: extra.id,

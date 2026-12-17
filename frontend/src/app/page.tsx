@@ -19,7 +19,7 @@ export default function Home() {
   const closeModal = () => {
     setModalState(prev => ({ ...prev, isOpen: false }));
     if (modalState.type === 'success') {
-      router.push('/caste-denial-qa');
+      router.push('/caste-denial-questions');
     }
   };
 

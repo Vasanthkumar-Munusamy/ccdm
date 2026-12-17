@@ -210,7 +210,7 @@ export default function CommonQAList() {
                 className="py-3.5 first:pt-0 last:pb-0 flex items-start justify-between gap-3 group"
               >
                 <Link
-                  href={`/common-qa/${qa.id}`}
+                  href={`/hindus-questions/${qa.id}`}
                   onMouseEnter={() => prefetchDetail("common-qa", qa.id)}
                   onTouchStart={() => prefetchDetail("common-qa", qa.id)}
                   className="flex-1 text-[#c2185b] hover:text-[#ad1457] underline decoration-[#c2185b]/70 hover:decoration-[#ad1457] underline-offset-4 font-medium text-sm md:text-lg transition-colors leading-snug break-words [&>p]:inline [&>p]:m-0"
@@ -222,7 +222,7 @@ export default function CommonQAList() {
                 <div className="flex items-center gap-1.5 flex-shrink-0 pt-0.5">
                   <ShareButton
                     title={qa.question}
-                    url={`/common-qa/${qa.id}`}
+                    url={`/hindus-questions/${qa.id}`}
                     compact
                   />
                   {isAdmin && (

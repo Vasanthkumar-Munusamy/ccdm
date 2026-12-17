@@ -210,7 +210,7 @@ export default function CasteDenialQAList() {
                 className="py-3.5 first:pt-0 last:pb-0 flex items-start justify-between gap-3 group"
               >
                 <Link
-                  href={`/caste-denial-qa/${qa.id}`}
+                  href={`/caste-denial-questions/${qa.id}`}
                   onMouseEnter={() => prefetchDetail("qa", qa.id)}
                   onTouchStart={() => prefetchDetail("qa", qa.id)}
                   className="flex-1 text-[#c2185b] hover:text-[#ad1457] underline decoration-[#c2185b]/70 hover:decoration-[#ad1457] underline-offset-4 font-medium text-sm md:text-lg transition-colors leading-snug break-words [&>p]:inline [&>p]:m-0"
@@ -222,7 +222,7 @@ export default function CasteDenialQAList() {
                 <div className="flex items-center gap-1.5 flex-shrink-0 pt-0.5">
                   <ShareButton
                     title={qa.question}
-                    url={`/caste-denial-qa/${qa.id}`}
+                    url={`/caste-denial-questions/${qa.id}`}
                     compact
                   />
                   {isAdmin && (
