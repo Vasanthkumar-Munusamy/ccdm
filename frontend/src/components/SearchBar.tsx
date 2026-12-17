@@ -30,7 +30,7 @@ const NO_RESULTS: Record<SupportedLang, string> = {
 };
 
 const SEARCH_LABEL: Record<SupportedLang, string> = {
-  ta: "பொதுவான மற்றும் சாதி மறுப்புக் கேள்வி-பதில்களைத் தேடவும்",
+  ta: "இந்துக்களின் கேள்விகள் மற்றும் சாதி மறுப்புக் கேள்வி-பதில்களைத் தேடவும்",
   en: "Search Questions & Answers",
   ml: "ചോദ്യങ്ങളും ഉത്തരങ്ങളും തിരയുക",
   kn: "ಪ್ರಶ್ನೋತ್ತರಗಳನ್ನು ಹುಡುಕಿ",

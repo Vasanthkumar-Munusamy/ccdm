@@ -66,7 +66,7 @@ export default function CommonQAManager() {
         setEditingId(null);
         fetchQAs();
       } else {
-        alert("Failed to save Common QA");
+        alert("Failed to save Hindu's Question");
       }
     } catch (err) {
       console.error("Failed to save Common QA", err);
@@ -106,7 +106,7 @@ export default function CommonQAManager() {
       <header className="bg-[#c2185b] text-white p-4 shadow-md flex justify-between items-center">
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
           <Link href="/admin/dashboard" className="text-white hover:text-pink-200 w-fit">← Back</Link>
-          <h1 className="text-lg sm:text-xl font-bold">Manage Common Questions</h1>
+          <h1 className="text-lg sm:text-xl font-bold">Manage Hindu's Questions</h1>
         </div>
       </header>
 
@@ -116,7 +116,7 @@ export default function CommonQAManager() {
         <div className="w-full md:w-1/3">
           <div className="bg-white p-4 md:p-6 rounded-lg shadow-md border border-slate-200">
             <h2 className="text-lg md:text-xl font-bold text-slate-800 mb-4">
-              {editingId ? "Edit Common Q&A" : "Add New Common Q&A"}
+              {editingId ? "Edit Hindu's Question" : "Add New Hindu's Question"}
             </h2>
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
               <div>

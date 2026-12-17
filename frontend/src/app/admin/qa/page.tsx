@@ -106,7 +106,7 @@ export default function QAManager() {
       <header className="bg-[#c2185b] text-white p-4 shadow-md flex justify-between items-center">
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
           <Link href="/admin/dashboard" className="text-white hover:text-pink-200 w-fit">← Back</Link>
-          <h1 className="text-lg sm:text-xl font-bold">Manage Caste Denial Q&A</h1>
+          <h1 className="text-lg sm:text-xl font-bold">Manage Caste Denial Questions</h1>
         </div>
       </header>
 

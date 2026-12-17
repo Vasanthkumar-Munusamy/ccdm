@@ -122,7 +122,7 @@ func seedPostgresFromSQLite(pgDB *gorm.DB) {
 		}
 	}
 
-	// 2. Common Questions
+	// 2. Hindu's Questions
 	if cqCount == 0 {
 		var cqs []models.CommonQuestion
 		if err := sqliteDB.Find(&cqs).Error; err == nil && len(cqs) > 0 {

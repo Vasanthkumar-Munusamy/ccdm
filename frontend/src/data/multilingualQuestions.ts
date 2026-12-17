@@ -21,16 +21,16 @@ export const CATEGORY_LABELS: Record<
   Record<'ta' | 'en' | 'ml' | 'kn' | 'te' | 'hi', string>
 > = {
   common: {
-    ta: 'பொதுவான கேள்வி',
-    en: 'Common Question',
-    ml: 'പൊതുവായ ചോദ്യം',
-    kn: 'ಸಾಮಾನ್ಯ ಪ್ರಶ್ನೆ',
-    te: 'సాధారణ ప్రశ్న',
-    hi: 'सामान्य प्रश्न'
+    ta: "இந்துக்களின் கேள்வி",
+    en: "Hindu's Questions",
+    ml: "ഹിന്ദുക്കളുടെ ചോദ്യം",
+    kn: "ಹಿಂದೂಗಳ ಪ್ರಶ್ನೆ",
+    te: "హిందువుల ప్రశ్న",
+    hi: "हिंदुओं के प्रश्न"
   },
   'caste-denial': {
     ta: 'சாதி மறுப்பு Q & A',
-    en: 'Caste Denial Q & A',
+    en: 'Caste Denial Questions',
     ml: 'ജാതി നിഷേധ ചോദ്യോത്തരം',
     kn: 'ಜಾತಿ ನಿರಾಕರಣೆ ಪ್ರಶ್ನೋತ್ತರ',
     te: 'కుల వ్యతిరేక ప్రశ్నోత్తరాలు',
@@ -39,7 +39,7 @@ export const CATEGORY_LABELS: Record<
 };
 
 export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
-  // --- Common Questions (1 to 10) ---
+  // --- Hindu's Questions (1 to 10) ---
   {
     id: 1,
     type: 'common',

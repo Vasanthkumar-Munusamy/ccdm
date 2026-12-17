@@ -441,7 +441,7 @@ func main() {
 		c.JSON(http.StatusOK, gin.H{"message": "Deleted successfully"})
 	})
 
-	// Common Questions Endpoints
+	// Hindu's Questions Endpoints
 	r.GET("/api/common-qa", func(c *gin.Context) {
 		var qas []models.CommonQuestion
 		query := db.DB.Order("id asc")

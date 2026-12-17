@@ -120,7 +120,7 @@ export default function CommonQAList() {
         setAnswerInput("");
         fetchQAs(true);
       } else {
-        alert("Failed to save Common Question. Please check server status.");
+        alert("Failed to save Hindu's Question. Please check server status.");
       }
     } catch (err) {
       console.error("Failed to save Common QA", err);
@@ -157,9 +157,9 @@ export default function CommonQAList() {
         {/* Header Section */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 md:mb-10">
           <div className="text-center sm:text-left flex-1">
-            <h1 className="text-xl md:text-3xl font-bold text-[#c2185b]">Common Questions</h1>
+            <h1 className="text-xl md:text-3xl font-bold text-[#c2185b]">Hindu's Questions</h1>
             <p className="text-xs md:text-sm text-slate-500 mt-1">
-              General Christian faith questions and scriptural answers.
+              General Hindu's questions and scriptural answers about Christianity.
             </p>
           </div>
 
@@ -258,7 +258,7 @@ export default function CommonQAList() {
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden border border-pink-200 my-4">
             <div className="bg-gradient-to-r from-[#c2185b] to-[#ad1457] text-white p-4 px-6 flex justify-between items-center">
               <h2 className="font-bold text-lg">
-                {editingId ? "Edit Common Question & Answer" : "Add New Common Question"}
+                {editingId ? "Edit Hindu's Question & Answer" : "Add New Hindu's Question"}
               </h2>
               <button
                 onClick={() => setIsModalOpen(false)}
