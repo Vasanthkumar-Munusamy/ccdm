@@ -157,7 +157,7 @@ export default function CasteDenialQAList() {
         {/* Header Section */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 md:mb-10">
           <div className="text-center sm:text-left flex-1">
-            <h1 className="text-xl md:text-3xl font-bold text-[#c2185b]">Caste Denial Q & A</h1>
+            <h1 className="text-xl md:text-3xl font-bold text-[#c2185b]">Caste Denial Questions</h1>
             <p className="text-xs md:text-sm text-slate-500 mt-1">
               Biblical questions and answers against caste discrimination in Christian life.
             </p>

@@ -116,7 +116,7 @@ export default function QAManager() {
         <div className="w-full md:w-1/3">
           <div className="bg-white p-4 md:p-6 rounded-lg shadow-md border border-slate-200">
             <h2 className="text-lg md:text-xl font-bold text-slate-800 mb-4">
-              {editingId ? "Edit Q&A" : "Add New Q&A"}
+              {editingId ? "Edit Caste Denial Question" : "Add New Caste Denial Question"}
             </h2>
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
               <div>

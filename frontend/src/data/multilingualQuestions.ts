@@ -29,7 +29,7 @@ export const CATEGORY_LABELS: Record<
     hi: "हिंदुओं के प्रश्न"
   },
   'caste-denial': {
-    ta: 'சாதி மறுப்பு Q & A',
+    ta: 'சாதி மறுப்பு கேள்விகள்',
     en: 'Caste Denial Questions',
     ml: 'ജാതി നിഷേധ ചോദ്യോത്തരം',
     kn: 'ಜಾತಿ ನಿರಾಕರಣೆ ಪ್ರಶ್ನೋತ್ತರ',
@@ -181,7 +181,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
     keywords: 'christ only christians uriyavar belong mattrumae matham religion anaivarukkum all matrame'
   },
 
-  // --- Caste Denial Q & A (1 to 25) ---
+  // --- Caste Denial Questions (1 to 25) ---
   {
     id: 1,
     type: 'caste-denial',
