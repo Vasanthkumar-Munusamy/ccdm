@@ -47,9 +47,13 @@ func Connect() {
 	// once tables already exist and contain initial data (override with RUN_MIGRATIONS=true).
 	needsMigration := dbURL == "" || os.Getenv("RUN_MIGRATIONS") == "true"
 	if !needsMigration {
-		var cqCount int64
-		if err := database.Model(&models.CommonQuestion{}).Limit(1).Count(&cqCount).Error; err != nil || cqCount == 0 {
+		if !database.Migrator().HasTable(&models.ChristianQuestion{}) || !database.Migrator().HasTable(&models.ChristianQuestionComment{}) {
 			needsMigration = true
+		} else {
+			var cqCount int64
+			if err := database.Model(&models.CommonQuestion{}).Limit(1).Count(&cqCount).Error; err != nil || cqCount == 0 {
+				needsMigration = true
+			}
 		}
 	}
 
@@ -62,6 +66,8 @@ func Connect() {
 			&models.QAComment{},
 			&models.CommonQuestion{},
 			&models.CommonQuestionComment{},
+			&models.ChristianQuestion{},
+			&models.ChristianQuestionComment{},
 			&models.ContactMessage{},
 			&models.Article{},
 			&models.Picture{},

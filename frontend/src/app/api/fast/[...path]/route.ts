@@ -3,7 +3,7 @@ import { API_BASE_URL } from "@/config/api";
 
 export const maxDuration = 60;
 
-const ALLOWED_ROOTS = new Set(["qa", "common-qa", "articles", "pictures"]);
+const ALLOWED_ROOTS = new Set(["qa", "common-qa", "christian-qa", "articles", "pictures"]);
 
 export async function GET(
   req: NextRequest,

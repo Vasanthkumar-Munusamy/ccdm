@@ -17,7 +17,7 @@ export interface MultilingualQuestion {
 }
 
 export const CATEGORY_LABELS: Record<
-  'common' | 'caste-denial',
+  'common' | 'christian' | 'caste-denial',
   Record<'ta' | 'en' | 'ml' | 'kn' | 'te' | 'hi', string>
 > = {
   common: {
@@ -27,6 +27,14 @@ export const CATEGORY_LABELS: Record<
     kn: "ಹಿಂದೂಗಳ ಪ್ರಶ್ನೆ",
     te: "హిందువుల ప్రశ్న",
     hi: "हिंदुओं के प्रश्न"
+  },
+  christian: {
+    ta: "கிறிஸ்தவர்களின் கேள்விகள்",
+    en: "Christian's Questions",
+    ml: "ക്രിസ്ത്യാനികളുടെ ചോദ്യങ്ങൾ",
+    kn: "ಕ್ರೈಸ್ತರ ಪ್ರಶ್ನೆಗಳು",
+    te: "క్రైస్తవుల ప్రశ్నలు",
+    hi: "ईसाइयों के प्रश्न"
   },
   'caste-denial': {
     ta: 'சாதி மறுப்பு கேள்விகள்',
@@ -536,7 +544,7 @@ export const MULTILINGUAL_QUESTIONS: MultilingualQuestion[] = [
 
 export interface SearchResultItem {
   id: number;
-  type: 'common' | 'caste-denial';
+  type: 'common' | 'christian' | 'caste-denial';
   path: string;
   categoryLabel: string;
   displayQuestion: string;
@@ -564,7 +572,7 @@ function stripHtmlAndEntities(html: string): string {
 export function searchQuestions(
   query: string,
   activeLang: 'ta' | 'en' | 'ml' | 'kn' | 'te' | 'hi',
-  liveQuestions: { id: number; question: string; answer?: string; type: 'common' | 'caste-denial' }[] = []
+  liveQuestions: { id: number; question: string; answer?: string; type: 'common' | 'christian' | 'caste-denial' }[] = []
 ): SearchResultItem[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
@@ -711,7 +719,12 @@ export function searchQuestions(
 
       if (qMatched || aMatched) {
         const categoryLabel = CATEGORY_LABELS[extra.type][activeLang] || CATEGORY_LABELS[extra.type].ta;
-        const path = extra.type === 'common' ? `/hindus-questions/${extra.id}` : `/caste-denial-questions/${extra.id}`;
+        const path =
+          extra.type === 'common'
+            ? `/hindus-questions/${extra.id}`
+            : extra.type === 'christian'
+              ? `/christians-questions/${extra.id}`
+              : `/caste-denial-questions/${extra.id}`;
 
         const item: SearchResultItem = {
           id: extra.id,

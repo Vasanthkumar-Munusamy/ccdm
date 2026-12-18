@@ -66,7 +66,7 @@ export default function SearchBar() {
   const [activeLang, setActiveLang] = useState<SupportedLang>("ta");
   const [selectedIndex, setSelectedIndex] = useState<number>(-1);
   const [liveQuestions, setLiveQuestions] = useState<
-    { id: number; question: string; answer?: string; type: "common" | "caste-denial" }[]
+    { id: number; question: string; answer?: string; type: "common" | "christian" | "caste-denial" }[]
   >([]);
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -115,7 +115,7 @@ export default function SearchBar() {
     const SEARCH_CACHE_KEY = "ccdm_cache_search_qas";
 
     const cached = readCache<
-      { id: number; question: string; answer?: string; type: "common" | "caste-denial" }[]
+      { id: number; question: string; answer?: string; type: "common" | "christian" | "caste-denial" }[]
     >(SEARCH_CACHE_KEY, 10 * 60 * 1000); // 10 min TTL
     if (cached && cached.length > 0) {
       setLiveQuestions(cached);
@@ -124,18 +124,28 @@ export default function SearchBar() {
 
     const timer = setTimeout(async () => {
       try {
-        const [commonRes, casteRes] = await Promise.all([
+        const [commonRes, christianRes, casteRes] = await Promise.all([
           fastFetch("common-qa").catch(() => null),
+          fastFetch("christian-qa").catch(() => null),
           fastFetch("qa").catch(() => null),
         ]);
 
-        const extras: { id: number; question: string; answer?: string; type: "common" | "caste-denial" }[] = [];
+        const extras: { id: number; question: string; answer?: string; type: "common" | "christian" | "caste-denial" }[] = [];
 
         if (commonRes && commonRes.ok) {
           const commonData = await commonRes.json();
           if (Array.isArray(commonData)) {
             commonData.forEach((q: any) => {
               extras.push({ id: q.id, question: q.question, answer: q.answer, type: "common" });
+            });
+          }
+        }
+
+        if (christianRes && christianRes.ok) {
+          const christianData = await christianRes.json();
+          if (Array.isArray(christianData)) {
+            christianData.forEach((q: any) => {
+              extras.push({ id: q.id, question: q.question, answer: q.answer, type: "christian" });
             });
           }
         }
@@ -372,10 +382,13 @@ export default function SearchBar() {
                     >
                       <div className="flex items-center gap-2 flex-wrap">
                         <span
-                          className={`text-[11px] font-semibold px-2 py-0.5 rounded-full inline-block ${item.type === "common"
-                            ? "bg-purple-100 text-purple-800 border border-purple-200"
-                            : "bg-pink-100 text-[#ad1457] border border-pink-200"
-                            }`}
+                          className={`text-[11px] font-semibold px-2 py-0.5 rounded-full inline-block ${
+                            item.type === "common"
+                              ? "bg-purple-100 text-purple-800 border border-purple-200"
+                              : item.type === "christian"
+                                ? "bg-indigo-100 text-indigo-800 border border-indigo-200"
+                                : "bg-pink-100 text-[#ad1457] border border-pink-200"
+                          }`}
                         >
                           {item.categoryLabel}
                         </span>

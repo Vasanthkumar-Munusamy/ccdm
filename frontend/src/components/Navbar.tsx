@@ -126,6 +126,7 @@ export default function Navbar() {
                 {qaOpen && (
                   <div className="absolute top-full left-0 w-56 bg-[#c2185b] rounded-b shadow-lg py-2">
                     <Link href="/hindus-questions" className="block px-4 py-2 hover:bg-[#ad1457] text-white whitespace-nowrap">Hindu's Questions</Link>
+                    <Link href="/christians-questions" className="block px-4 py-2 hover:bg-[#ad1457] text-white whitespace-nowrap">Christian's Questions</Link>
                     <Link href="/caste-denial-questions" className="block px-4 py-2 hover:bg-[#ad1457] text-white whitespace-nowrap">Caste Denial Questions</Link>
                   </div>
                 )}
@@ -218,6 +219,7 @@ export default function Navbar() {
               <div className="px-3 py-2 font-medium border-b border-pink-700 text-pink-200 mt-2">Questions & Answers</div>
               <div className="pl-6 space-y-1">
                 <Link href="/hindus-questions" className="block px-3 py-2 text-sm hover:bg-[#ad1457]" onClick={() => setMobileMenuOpen(false)}>Hindu's Questions</Link>
+                <Link href="/christians-questions" className="block px-3 py-2 text-sm hover:bg-[#ad1457]" onClick={() => setMobileMenuOpen(false)}>Christian's Questions</Link>
                 <Link href="/caste-denial-questions" className="block px-3 py-2 text-sm hover:bg-[#ad1457]" onClick={() => setMobileMenuOpen(false)}>Caste Denial Questions</Link>
               </div>
 

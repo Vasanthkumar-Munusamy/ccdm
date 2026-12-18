@@ -131,7 +131,7 @@ export function clearCacheKeys(...keys: string[]): void {
  * so clicking "Next Question" or opening a card feels instantaneous.
  */
 export function prefetchDetail(
-  type: "qa" | "common-qa" | "articles",
+  type: "qa" | "common-qa" | "christian-qa" | "articles",
   id: number | string
 ): void {
   if (typeof window === "undefined") return;

@@ -46,6 +46,10 @@ export default function AdminDashboard() {
             <h3 className="text-lg font-bold text-[#c2185b] mb-2">Hindu's Questions</h3>
             <p className="text-slate-600 text-sm">Manage hindu's questions shown on the public website.</p>
           </Link>
+          <Link href="/admin/christians-questions" className="block bg-white p-6 rounded-lg shadow hover:shadow-md transition-shadow border border-slate-200">
+            <h3 className="text-lg font-bold text-[#c2185b] mb-2">Christian's Questions</h3>
+            <p className="text-slate-600 text-sm">Manage christian's questions shown on the public website.</p>
+          </Link>
           <Link href="/admin/articles" className="block bg-white p-6 rounded-lg shadow hover:shadow-md transition-shadow border border-slate-200">
             <h3 className="text-lg font-bold text-[#c2185b] mb-2">Articles</h3>
             <p className="text-slate-600 text-sm">Manage articles and upload images for the public website.</p>

@@ -588,6 +588,153 @@ func main() {
 		c.JSON(http.StatusOK, gin.H{"message": "Deleted successfully"})
 	})
 
+	// Christian's Questions Endpoints
+	r.GET("/api/christian-qa", func(c *gin.Context) {
+		var qas []models.ChristianQuestion
+		query := db.DB.Order("id asc")
+		if c.Query("summary") == "true" {
+			query = query.Select("id, question, created_at, updated_at")
+		}
+		if err := query.Find(&qas).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch Christian QAs"})
+			return
+		}
+		sort.SliceStable(qas, func(i, j int) bool {
+			return compareQuestionOrder(qas[i].Question, qas[i].ID, qas[j].Question, qas[j].ID)
+		})
+		c.JSON(http.StatusOK, qas)
+	})
+
+	r.GET("/api/christian-qa/:id", func(c *gin.Context) {
+		var qa models.ChristianQuestion
+		if err := db.DB.First(&qa, c.Param("id")).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				c.JSON(http.StatusNotFound, gin.H{"error": "Christian QA not found"})
+			} else {
+				log.Printf("DB error fetching Christian QA %s: %v", c.Param("id"), err)
+				c.JSON(http.StatusServiceUnavailable, gin.H{"error": "Database temporarily unavailable"})
+			}
+			return
+		}
+		c.JSON(http.StatusOK, qa)
+	})
+
+	r.GET("/api/christian-qa/:id/comments", func(c *gin.Context) {
+		var comments []models.ChristianQuestionComment
+		if err := db.DB.Where("christian_question_id = ?", c.Param("id")).Order("created_at desc").Find(&comments).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch comments"})
+			return
+		}
+		c.JSON(http.StatusOK, comments)
+	})
+
+	r.POST("/api/christian-qa/:id/comments", func(c *gin.Context) {
+		var req struct {
+			AuthorName string `json:"author_name"`
+			Content    string `json:"content"`
+		}
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+
+		var qa models.ChristianQuestion
+		if err := db.DB.First(&qa, c.Param("id")).Error; err != nil {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Christian QA not found"})
+			return
+		}
+
+		comment := models.ChristianQuestionComment{
+			ChristianQuestionID: qa.ID,
+			AuthorName:          req.AuthorName,
+			Content:             req.Content,
+		}
+
+		if err := db.DB.Create(&comment).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create comment"})
+			return
+		}
+
+		c.JSON(http.StatusCreated, comment)
+	})
+
+	r.PUT("/api/christian-qa/:id/comments/:commentId", func(c *gin.Context) {
+		var req struct {
+			Content string `json:"content"`
+		}
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+
+		var comment models.ChristianQuestionComment
+		if err := db.DB.Where("id = ? AND christian_question_id = ?", c.Param("commentId"), c.Param("id")).First(&comment).Error; err != nil {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Comment not found"})
+			return
+		}
+
+		comment.Content = req.Content
+		if err := db.DB.Save(&comment).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update comment"})
+			return
+		}
+
+		c.JSON(http.StatusOK, comment)
+	})
+
+	r.DELETE("/api/christian-qa/:id/comments/:commentId", func(c *gin.Context) {
+		if err := db.DB.Where("id = ? AND christian_question_id = ?", c.Param("commentId"), c.Param("id")).Delete(&models.ChristianQuestionComment{}).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete comment"})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"message": "Comment deleted successfully"})
+	})
+
+	r.POST("/api/christian-qa", func(c *gin.Context) {
+		var req struct {
+			Question string `json:"question"`
+			Answer   string `json:"answer"`
+		}
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		qa := models.ChristianQuestion{Question: req.Question, Answer: req.Answer}
+		if err := db.DB.Create(&qa).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create QA"})
+			return
+		}
+		c.JSON(http.StatusOK, qa)
+	})
+
+	r.PUT("/api/christian-qa/:id", func(c *gin.Context) {
+		var qa models.ChristianQuestion
+		if err := db.DB.First(&qa, c.Param("id")).Error; err != nil {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Christian QA not found"})
+			return
+		}
+		var req struct {
+			Question string `json:"question"`
+			Answer   string `json:"answer"`
+		}
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		qa.Question = req.Question
+		qa.Answer = req.Answer
+		db.DB.Save(&qa)
+		c.JSON(http.StatusOK, qa)
+	})
+
+	r.DELETE("/api/christian-qa/:id", func(c *gin.Context) {
+		if err := db.DB.Delete(&models.ChristianQuestion{}, c.Param("id")).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete QA"})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"message": "Deleted successfully"})
+	})
+
 	// Upload Endpoint
 	r.POST("/api/upload", func(c *gin.Context) {
 		file, err := c.FormFile("image")
