@@ -1,3 +1,5 @@
+import SocialGroupButtons from "@/components/SocialGroupButtons";
+
 export default function ContactUs() {
   return (
     <div className="min-h-screen bg-pink-50 font-sans flex items-center justify-center p-4">
@@ -22,6 +24,13 @@ export default function ContactUs() {
                 mananimmathi@gmail.com
               </a>
             </div>
+          </div>
+
+          <div className="pt-4 border-t border-pink-100">
+            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">
+              Connect With Us
+            </p>
+            <SocialGroupButtons align="start" />
           </div>
           
         </div>
